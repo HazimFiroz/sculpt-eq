@@ -1,6 +1,8 @@
 'use strict';
 /* ================= measurements ================= */
-let measId = 1;
+// ids must stay unique across restarts: curves restored from the last session already use 1..n
+let measId = 1 + S.meas.reduce((a, m) => Math.max(a, +m.id || 0), 0);
+S.meas.forEach(m => { if (!m.id) m.id = measId++; });
 function addMeas(name, pts, ch, src) {
   const data = gridFromPts(pts), rough = roughness(data);
   S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: MCOLORS[S.meas.length % MCOLORS.length], pre: rough < 0.25, off: 0, src: src ? src.base : null, srcName: src ? src.name : null, site: src && src.dir ? { dir: src.dir, sides: src.sides, nSamples: src.nSamples } : null, item: src && src.item ? { file: src.item.file, name: src.item.name, title: src.item.title, variant: src.item.variant } : null });
@@ -33,7 +35,7 @@ function runAutoEQ(opts) {
     info = `L ${rl.before.toFixed(2)}→${rl.after.toFixed(2)} dB, R ${rr.before.toFixed(2)}→${rr.after.toFixed(2)} dB`;
   } else {
     const both = vis.filter(m => m.ch === 'both'), pool = both.length ? both : vis;
-    const data = Float64Array.from(GRID, (_, i) => pool.reduce((a, m) => a + md(m)[i], 0) / pool.length);
+    const mds = pool.map(md), data = Float64Array.from(GRID, (_, i) => mds.reduce((a, d) => a + d[i], 0) / mds.length);
     const keep = act().slice(), r = fitBands(data, tgt, o.preserve ? keep : [], o.n, o.shelf, [o.lo || 20, o.hi || 20000], st), a = act();
     a.splice(0, a.length, ...sortf((o.preserve ? keep : []).concat(r.bands))); info = `error ${r.before.toFixed(2)} → ${r.after.toFixed(2)} dB`;
   }
@@ -246,7 +248,7 @@ function genStart() {
   if (G.out !== 'R') lvl.connect(merger, 0, 0); if (G.out !== 'L') lvl.connect(merger, 0, 1);
   merger.connect(ac.destination); src.start(); ga.src = src; G.playing = true; draw(); if (S.tab === 'gen') renderTab();
 }
-function genStop() { if (ga) { try { ga.src.stop(); ga.ac.close(); } catch {} ga = null; } G.playing = false; draw(); }
+function genStop() { if (ga) { try { ga.src && ga.src.stop(); } catch {} try { ga.ac.close(); } catch {} ga = null; } G.playing = false; draw(); }
 function genLive() {
   if (!ga) return; const t = ga.ac.currentTime;
   ga.lvl.gain.setTargetAtTime(Math.pow(10, Math.min(G.level, -6) / 20) * (G.type === 'pink1' || G.type === 'pink3' ? 3 : 1), t, .03);

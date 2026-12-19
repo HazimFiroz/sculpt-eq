@@ -10,7 +10,7 @@ function saveSettings(s) { fs.writeFileSync(settingsPath(), JSON.stringify(s, nu
 function configDir() {
   const s = loadSettings();
   if (s.configDir) return s.configDir;
-  const pf = process.env.ProgramFiles || 'C:\Program Files';
+  const pf = process.env.ProgramFiles || 'C:\\Program Files';
   return path.join(pf, 'EqualizerAPO', 'config');
 }
 function status() {
@@ -42,8 +42,9 @@ function createWindow() {
   ipcMain.handle('ui:overlay', (_e, c) => { try { win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbol, height: 48 }); } catch {} });
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
-app.whenReady().then(() => {
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();
+else app.whenReady().then(() => {
   ipcMain.handle('apo:status', () => status());
   ipcMain.handle('app:version', () => app.getVersion());
   const accentHex = () => { try { return '#' + String(systemPreferences.getAccentColor()).slice(0, 6); } catch { return '#0078d4'; } };

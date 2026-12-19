@@ -157,16 +157,18 @@ function parseWav(buf) { // ArrayBuffer -> {rate, ch:[Float32Array,...]}
   let o = 12, fmt = null, data = null;
   while (o + 8 <= v.byteLength) {
     const id = tag(o), sz = v.getUint32(o + 4, true);
-    if (id === 'fmt ') fmt = { tag: v.getUint16(o + 8, true), ch: v.getUint16(o + 10, true), rate: v.getUint32(o + 12, true), bits: v.getUint16(o + 22, true) };
+    if (id === 'fmt ') { fmt = { tag: v.getUint16(o + 8, true), ch: v.getUint16(o + 10, true), rate: v.getUint32(o + 12, true), bits: v.getUint16(o + 22, true) }; if (fmt.tag === 0xFFFE && sz >= 40) fmt.tag = v.getUint16(o + 32, true); } // extensible: the real format is the first 2 bytes of the SubFormat GUID
     if (id === 'data') { data = [o + 8, Math.min(sz, v.byteLength - o - 8)]; break; }
     o += 8 + sz + (sz & 1);
   }
   if (!fmt || !data) throw new Error('Unsupported WAV');
-  if (fmt.tag === 0xFFFE) fmt.tag = fmt.bits === 32 ? 3 : 1; // extensible: assume pcm/float by width
+  if (fmt.tag === 0xFFFE) fmt.tag = fmt.bits === 64 ? 3 : 1; // extensible without a readable SubFormat: assume PCM
+  if ((fmt.tag !== 1 && fmt.tag !== 3) || !fmt.ch || ![8, 16, 24, 32, 64].includes(fmt.bits) || (fmt.tag === 3 && fmt.bits < 32) || (fmt.tag === 1 && fmt.bits > 32)) throw new Error('Unsupported WAV format');
   const bytes = fmt.bits / 8, n = Math.floor(data[1] / bytes / fmt.ch), ch = Array.from({ length: fmt.ch }, () => new Float32Array(n));
   for (let i = 0; i < n; i++) for (let c = 0; c < fmt.ch; c++) {
     const p = data[0] + (i * fmt.ch + c) * bytes; let x;
     if (fmt.tag === 3) x = fmt.bits === 64 ? v.getFloat64(p, true) : v.getFloat32(p, true);
+    else if (fmt.bits === 8) x = (v.getUint8(p) - 128) / 128;
     else if (fmt.bits === 16) x = v.getInt16(p, true) / 32768;
     else if (fmt.bits === 24) { x = (v.getUint8(p) | v.getUint8(p + 1) << 8 | v.getInt8(p + 2) << 16) / 8388608; }
     else x = v.getInt32(p, true) / 2147483648;

@@ -25,7 +25,9 @@ const snapObj = () => { const o = {}; PSNAP.forEach(k => o[k] = clone(S[k])); re
 const snap = () => JSON.stringify({ ...snapObj(), vol: S.vol });
 let hist = [], redoS = [];
 function pushHist() { const s = snap(); if (hist[hist.length - 1] !== s) { hist.push(s); if (hist.length > 150) hist.shift(); redoS = []; } }
-function loadSnap(s) { const o = JSON.parse(s); PSNAP.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (o.vol !== undefined) S.vol = o.vol; selectOnly(-1); }
+function loadSnap(s) { const o = JSON.parse(s); PSNAP.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); if (o.vol !== undefined) S.vol = o.vol; fixEdit(); selectOnly(-1); }
+// keep the edit target valid for the current mode (undo/redo can switch M/S on or off)
+function fixEdit() { if (S.ms) { if (S.edit !== 'M' && S.edit !== 'S') S.edit = 'M'; } else if (S.edit === 'M' || S.edit === 'S' || (S.edit === 'linked' && !sameBands(S.L, S.R))) S.edit = sameBands(S.L, S.R) ? 'linked' : 'L'; }
 function undo() { if (!hist.length) return; redoS.push(snap()); loadSnap(hist.pop()); update(true); }
 function redo() { if (!redoS.length) return; hist.push(snap()); loadSnap(redoS.pop()); update(true); }
 function changed(full = true) { if (!S.ms && S.edit === 'linked') S.R = clone(S.L); update(full); }
@@ -141,7 +143,7 @@ function paintStatus() {
 }
 $('#apoChip').onclick = async () => {
   const s = apoSt || {};
-  if (!s.exists) { const r = await modal({ title: 'Equalizer APO not found', html: `<p>Looked in <code>${esc(s.dir || '')}</code>.</p><p>Install Equalizer APO first, or choose its <code>config</code> folder.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Choose folder…', primary: true, value: true }] }); if (r) { apoSt = Object.assign(apoSt, await api.chooseDir()); paintStatus(); } return; }
+  if (!s.exists) { const r = await modal({ title: 'Equalizer APO not found', html: `<p>Looked in <code>${esc(s.dir || '')}</code>.</p><p>Install Equalizer APO first, or choose its <code>config</code> folder.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Choose folder…', primary: true, value: true }] }); if (r) { apoSt = Object.assign(apoSt || {}, await api.chooseDir()); await refreshApo(); if (apoSt.exists && apoSt.writable) doWrite(); } return; }
   if (!s.writable) { await modal({ title: 'No write permission', html: `<p>Sculpt EQ can't write to <code>${esc(s.dir)}</code>.</p><p>Give your Windows user "Modify" rights on that folder, then restart the app.</p>` }); return; }
   if (s.included) { // already connected: offer an audible test
     const r = await modal({ title: 'Test the connection', html: '<p>Play some music, then press <b>Start test</b>. If Equalizer APO is processing your audio, the volume will drop sharply for 3 seconds and then come back.</p><p>If nothing changes, the config is being written correctly but Windows is not sending your audio through Equalizer APO. Common causes: the app is playing in exclusive mode / ASIO, the Windows device you listen on is not ticked in Equalizer APO’s Configurator, or the audio service needs a restart (or a reboot after installing).</p>', buttons: [{ label: 'Close', value: false }, { label: 'Start test', primary: true, value: true }] });
@@ -477,6 +479,7 @@ $('#presetSave').onclick = async () => {
 };
 $('#importCfg').onclick = async () => {
   const f = await api.openFile('Import filters (Equalizer APO / squig.link / AutoEQ text)'); if (!f) return; const r = parseConfig(f.text); if (!r.L.length && !r.R.length) return toast('No filters found');
+  if (!r.L.length) r.L = clone(r.R); // a file with right-channel filters only
   pushHist(); S.ms = false; S.L = r.L; S.R = r.split && !sameBands(r.L, r.R) ? clone(r.L) : r.R; S.edit = 'linked'; if (r.pre != null && !S.autoPre) S.trim = r.pre; selectOnly(-1); update(true); toast(`Imported ${r.L.length} filters${r.split && !sameBands(r.L, r.R) ? '. The file had separate left and right EQs, so the left one is used for both (Ctrl+Z undoes it)' : ''}`);
 };
 $('#exportCfg').onclick = async () => { if (await api.saveFile('sculpt-eq-preset.txt', buildConfig(false))) toast('Exported (tilt and contrast are written as normal filters)'); };
@@ -507,7 +510,8 @@ function setSlot(s) {
   S.edit = S.ms ? 'M' : (sameBands(S.L, S.R) ? 'linked' : 'L'); selectOnly(-1); update(true);
 }
 $('#abCopy').onclick = () => { const o = S.slot === 'A' ? 'B' : 'A'; S.slots[o] = clone(snapObj()); toast(`Copied ${S.slot} → ${o}`); };
-$('#cmpFlat').onchange = e => { S.cmp.flat = e.target.value === 'flat'; if (S.cmp.flat && S.slot === 'B') { toast('B is now a flat reference'); } };
+// while B is showing, step out to A and back so B's own EQ is saved (or restored) and the flat reference takes effect at once
+$('#cmpFlat').onchange = e => { const flat = e.target.value === 'flat', onB = S.slot === 'B'; if (flat === S.cmp.flat) return; if (onB) setSlot('A'); S.cmp.flat = flat; if (onB) { setSlot('B'); if (flat) toast('B is now a flat reference'); } else update(false); };
 $('#cmpMatch').onclick = () => { S.cmp.match = !S.cmp.match; update(false); };
 $('#cmpWeight').onchange = e => { S.cmp.weight = e.target.value; update(false); };
 $('#cmpOff').onchange = e => { S.cmp.offset = +e.target.value || 0; update(false); };
@@ -576,6 +580,7 @@ function applyAppearance() {
 $('#settingsBtn').onclick = () => openSettings();
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if ($('#modalRoot').children.length) return; // a dialog is open: don't edit the bands behind it
   if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
   else if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); S.msel = new Set(act().map((_, i) => i)); S.sel = act().length - 1; update(false); }
