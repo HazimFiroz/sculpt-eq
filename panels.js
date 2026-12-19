@@ -481,10 +481,13 @@ async function openSettings() {
    <p class="note">Ctrl+Z / Ctrl+Y undo and redo · Delete removes the selected bands · Shift-click or drag a box to select several · Shift while dragging = fine · mouse wheel over a band = Q · Ctrl+wheel on the graph = vertical zoom · hold the headphone button in the band popup to inspect a band.</p>
    <h4>Data</h4>
    <div class="frow"><button id="stReset">Reset all settings and saved data…</button></div>
+   <h4>About</h4>
+   <p class="note">Sculpt EQ <b id="stVer">…</b> · MIT licence · github.com/HazimFiroz/sculpt-eq</p>
   </div>`;
   modal({ title: 'Settings', html, wide: true, buttons: [{ label: 'Close', primary: true, value: true }] });
   const root = document.querySelector('#modalRoot .ovl:last-child'), q = x => root.querySelector(x);
   const themeBtns = () => q('#stTheme').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
+  api.version().then(v => { q('#stVer').textContent = 'v' + v; });
   themeBtns(); q('#stZoom').value = String(S.zoom || 1); q('#stLine').value = S.lineW || 1; q('#stLabels').checked = S.labels; q('#stIndep').checked = !!S.matchOpt.indep; q('#stAhr').checked = !!S.ahrExport;
   q('#stTheme').querySelectorAll('button').forEach(b => b.onclick = () => { S.theme = b.dataset.v; applyTheme(); themeBtns(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); });
   const wireSw = () => q('#stSw').querySelectorAll('.sw').forEach(b => b.onclick = () => { S.accent = b.dataset.a; applyAppearance(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); }); wireSw();

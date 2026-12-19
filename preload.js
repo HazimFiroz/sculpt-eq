@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('apo', {
   fetchText: u => ipcRenderer.invoke('net:fetchText', u),
   onTray: cb => ipcRenderer.on('tray:cmd', (_e, c) => cb(c)),
   trayState: s => ipcRenderer.send('tray:state', s),
+  version: () => ipcRenderer.invoke('app:version'),
   setZoom: f => webFrame.setZoomFactor(f),
   overlay: c => ipcRenderer.invoke('ui:overlay', c)
 });

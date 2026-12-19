@@ -4,6 +4,14 @@ A desktop parametric EQ for Windows that drives [Equalizer APO](https://sourcefo
 
 It does not process audio itself. It writes a config file (`sculpt-eq.txt`) into Equalizer APO's `config` folder and includes it from `config.txt`, the same way Peace does. Equalizer APO applies the EQ system-wide, and it keeps running after you close this app.
 
+## Install
+
+1. Download **Sculpt-EQ-Setup-x.y.z.exe** from the [latest release](https://github.com/HazimFiroz/sculpt-eq/releases/latest) and run it.
+2. Install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) if you haven't, and tick your playback device in its Configurator.
+3. Open Sculpt EQ and click the status chip at the top to connect.
+
+The installer is not code-signed, so Windows SmartScreen may show "Windows protected your PC" the first time. Choose **More info**, then **Run anyway**. The source is all here if you'd rather check it first.
+
 ## Features
 
 - **Interactive EQ graph.** Drag bands for frequency and gain, scroll for Q, shift-click or box-select several bands, lock editing, undo/redo. Peak, low/high shelf, LP, HP, BP, notch and all-pass filters.
@@ -20,11 +28,12 @@ It does not process audio itself. It writes a config file (`sculpt-eq.txt`) into
 
 ## Requirements
 
-- Windows 10/11
+- Windows 10/11 (64-bit)
 - [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installed on the playback device you listen to (use its Configurator)
-- Node.js 18+ to run or build from source
 
-## Run from source
+## Run from source (developers)
+
+Needs Node.js 18+.
 
 ```
 npm install

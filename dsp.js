@@ -7,7 +7,7 @@ const api = window.apo || { // stub so the UI also runs in a plain browser
   status: async () => ({ dir: '(not in app)', exists: false, writable: false, included: false }),
   write: async () => ({ ok: false, error: 'Not running inside the desktop app' }),
   connect: async () => ({ ok: false }), disconnect: async () => ({ ok: false }), chooseDir: async () => ({}),
-  openFile: async () => null, openBinary: async () => null, saveFile: async () => false, overlay: async () => {}, setZoom: f => { document.body.style.zoom = f; },
+  openFile: async () => null, openBinary: async () => null, saveFile: async () => false, overlay: async () => {}, setZoom: f => { document.body.style.zoom = f; }, version: async () => 'dev',
   fetchText: async () => ({ ok: false, error: 'Not running inside the desktop app' }), onTray: () => {}, trayState: () => {}
 };
 const COLORS = ['#f0f0f2', '#c8c8cd', '#a4a4ab', '#8a8a92', '#dcdce0', '#b4b4ba', '#989aa0', '#7c7c84', '#d2d2d6', '#a0a0a6'];

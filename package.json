@@ -1,6 +1,6 @@
 {
   "name": "sculpt-eq",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Parametric EQ front-end for Equalizer APO with squig.link measurement import and auto-match",
   "main": "main.js",
   "scripts": {
@@ -35,7 +35,8 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Sculpt-EQ-Setup-${version}.${ext}"
     }
   },
   "license": "MIT"

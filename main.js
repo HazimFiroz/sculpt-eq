@@ -45,6 +45,7 @@ function createWindow() {
 if (!app.requestSingleInstanceLock()) app.quit();
 app.whenReady().then(() => {
   ipcMain.handle('apo:status', () => status());
+  ipcMain.handle('app:version', () => app.getVersion());
   ipcMain.handle('apo:write', (_e, text) => {
     const st = status();
     try { fs.writeFileSync(st.file, text, 'utf8'); return { ok: true, file: st.file }; }
