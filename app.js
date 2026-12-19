@@ -436,11 +436,25 @@ function addBand() {
   act().push(defaultBand(Math.round(f))); selectOnly(act().length - 1); changed();
 }
 const presets = () => { try { return JSON.parse(localStorage['sculpt.presets'] || '{}'); } catch { return {}; } };
-const presetData = () => ({ ...snapObj(), vol: undefined });
+// a preset remembers which headphone(s) it was fitted for, so it isn't silently applied to a different one
+const hpNow = () => { const vis = S.meas.filter(m => m.on); return { names: [...new Set(vis.map(baseName))], src: [...new Set(vis.map(m => m.srcName || m.src).filter(Boolean))] }; };
+const presetData = () => { const h = hpNow(); return { ...snapObj(), vol: undefined, for: h.names.length ? h : null }; };
+function presetMismatch(p) { if (!p || !p.for || !p.for.names || !p.for.names.length) return null; const now = hpNow(); if (!now.names.length) return null; return now.names.some(n => p.for.names.includes(n)) ? null : { made: p.for.names, now: now.names }; }
 const hashNow = () => JSON.stringify(PSNAP.map(k => S[k]));
-function fillPresets() { const s = $('#presetSel'); s.length = 1; Object.keys(presets()).forEach(k => s.add(new Option(k, k))); s.value = S.preset || ''; }
+function fillPresets() { const s = $('#presetSel'), all = presets(); s.length = 1; Object.keys(all).forEach(k => s.add(new Option(k + (all[k].for && all[k].for.names.length ? ' \u2014 ' + all[k].for.names[0].slice(0, 28) : ''), k))); s.value = S.preset || ''; }
 function applyPreset(p) { pushHist(); PSNAP.forEach(k => { if (p[k] !== undefined) S[k] = clone(p[k]); }); if (!S.ms) S.edit = sameBands(S.L, S.R) ? 'linked' : 'L'; else S.edit = 'M'; selectOnly(-1); update(true); }
-$('#presetSel').onchange = e => { const k = e.target.value, p = presets()[k]; S.preset = k; if (p) { applyPreset(p); S.presetHash = hashNow(); update(false); } else { S.presetHash = ''; update(false); } };
+$('#presetSel').onchange = async e => {
+  const k = e.target.value, p = presets()[k], prev = S.preset;
+  if (!k) { // "(No Preset)" means no EQ: clear it (undoable)
+    applyPreset({ L: [], R: [], M: [], S: [], tilt: { mode: 'full', amt: 0 }, contrast: 0, ms: false, xf: { ...S.xf, on: false } }); S.edit = 'linked'; S.preset = ''; S.presetHash = ''; update(true); toast('EQ cleared. Press Ctrl+Z to bring it back'); return;
+  }
+  const mm = presetMismatch(p);
+  if (mm) {
+    const ok = await modal({ title: 'Different headphone', html: `<p><b>${esc(k)}</b> was made for <b>${esc(mm.made.join(', '))}</b>, but you have <b>${esc(mm.now.join(', '))}</b> loaded.</p><p>An EQ fitted to one headphone usually doesn't suit another, so it may be wrong here.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Apply anyway', primary: true, value: true }] });
+    if (!ok) { e.target.value = prev || ''; return; }
+  }
+  S.preset = k; if (p) { applyPreset(p); S.presetHash = hashNow(); update(false); }
+};
 $('#presetUpdate').onclick = () => { if (!S.preset) return toast('Pick a preset first, or use Save New'); const p = presets(); p[S.preset] = presetData(); localStorage['sculpt.presets'] = JSON.stringify(p); S.presetHash = hashNow(); update(false); toast('Preset updated'); };
 $('#presetSave').onclick = async () => {
   const n = await modal({ title: 'Save new preset', input: '', buttons: [{ label: 'Cancel', value: null }, { label: 'Save', primary: true, value: true }] }); if (!n) return;
@@ -560,6 +574,7 @@ function update(full = true) {
   { const pv = S.autoPre ? autoPreGain() : S.trim; $('#preSl').value = pv; if (document.activeElement !== $('#preN')) $('#preN').value = pv.toFixed(1); $('#autoBtn').classList.toggle('on', S.autoPre); } $('#vol').value = S.vol; $('#volV').textContent = S.vol.toFixed(1) + ' dB';
   $('#undoBtn').disabled = !hist.length; $('#redoBtn').disabled = !redoS.length;
   const dirty = S.preset && S.presetHash !== hashNow(); $('#dirty').style.display = dirty ? 'inline-block' : 'none'; $('#presetUpdate').disabled = !S.preset;
+  { const mm = S.preset ? presetMismatch(presets()[S.preset]) : null, pw = $('#presetWarn'); pw.style.display = mm ? 'inline-block' : 'none'; if (mm) pw.title = 'This preset was made for ' + mm.made.join(', ') + ', but ' + mm.now.join(', ') + ' is loaded'; }
   if (full && window.renderTab && S.tab !== 'bands' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#tabpane') && document.activeElement.type === 'range')) renderTab();
   paintStatus(); api.trayState({ bypass: S.bypass, mute: S.mute }); scheduleWrite();
   clearTimeout(saveT); saveT = setTimeout(persist, 400);

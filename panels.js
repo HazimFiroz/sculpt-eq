@@ -126,7 +126,7 @@ async function squigOpen() {
       if (!curves.length && nSamples) { const p = await grab(side, ''); if (p) curves = [p]; }
       if (!curves.length) continue; used = Math.max(used, curves.length);
       const pts = curves.length === 1 ? curves[0] : GRID.map(f => [f, 20 * Math.log10(curves.reduce((a, c) => a + Math.pow(10, interp(c, f) / 20), 0) / curves.length)]);
-      addMeas(`${it.title}${it.variant ? ' (' + it.variant + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, sides.length > 1 ? side : 'both', { base, name: dbLabel() }); n++;
+      addMeas(`${it.title}${it.variant ? ' (' + it.variant.replace(/^\((.*)\)$/, '$1') + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, sides.length > 1 ? side : 'both', { base, name: dbLabel() }); n++;
     }
     if (!n) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) { addMeas(it.title, pts, 'both', { base, name: dbLabel() }); n++; } }
     status(n ? `Added ${n} measurement${n > 1 ? 's' : ''}: ${it.title}${used > 1 ? ' (average of ' + used + ' samples)' : ''}` : (/hangout.audio/.test(base) ? 'This site encrypts its measurement files (it is a members-only tool), so they cannot be imported directly. Export the curve from its page and use Import file… instead.' : `Could not download that measurement. Tried: ${tried[0] || ''}`)); update(true); if (S.tab === 'meas') renderTab();

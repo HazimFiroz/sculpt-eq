@@ -1,6 +1,6 @@
 {
   "name": "sculpt-eq",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Parametric EQ front-end for Equalizer APO with squig.link measurement import and auto-match",
   "main": "main.js",
   "scripts": {

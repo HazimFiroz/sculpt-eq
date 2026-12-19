@@ -267,3 +267,4 @@ button.pri:hover{background:var(--acc);filter:brightness(.88)}
 .set .seg button.on{background:var(--acc);color:var(--onacc)}
 #settingsBtn{border-radius:18px;padding:6px 14px}
 #settingsBtn{white-space:nowrap}
+.pwarn{font-style:normal;color:#e0716c;cursor:help;font-size:13px;margin-right:4px}
