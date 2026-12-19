@@ -21,7 +21,8 @@ function runAutoEQ(opts) {
   if (S.lockEdit) return toast('Editing is locked');
   if (opts.base) ['L', 'R', 'M', 'S'].forEach(k => { S[k] = clone(opts.base[k]); }); // live re-fit starts from the EQ as it was before the fit
   const vis = S.meas.filter(m => m.on); if (!vis.length) return toast('Import a measurement first');
-  if (new Set(vis.map(m => m.src).filter(Boolean)).size > 1) return toast('The visible curves come from different databases (different rigs). Hide or remove one set before running Auto-EQ.');
+  if (visibleHeadphoneCount() > 1) return toast('Several headphones are visible. Hide all but the one you want to correct, then run Auto-EQ.');
+  if (new Set(vis.map(m => m.src || 'unknown')).size > 1) return toast('The visible curves come from different databases (different rigs). Hide or remove one set before running Auto-EQ.');
   const o = S.matchOpt, tgt = tgtData() || new Float64Array(NG), mL = vis.find(m => m.ch === 'L'), mR = vis.find(m => m.ch === 'R');
   if (!opts.quiet) pushHist(); let info = '';
   const st = (o.strength == null ? 100 : o.strength) / 100;
@@ -97,6 +98,7 @@ async function squigOpen() {
   q('#sqUrl').value = localStorage['sculpt.squig'] || 'https://kr0mka.squig.link/';
   let base = '', siteName = '', items = [], dir = 'data/', tdirs = [], sides = ['L', 'R'], nSamples = 0;
   const status = t => q('#sqStatus').textContent = t;
+  const dbLabel = () => { const p = new URL(base).pathname.replace(/\/$/, ''); return siteName + (p ? ' (' + p + ')' : ''); }; // e.g. "Earphones Archive (/headphones)"
   const get = async url => { const r = await api.fetchText(url); if (!r.ok) throw new Error(r.error || 'request failed'); return r.text; };
   const rel = (p, b) => new URL(p, b || base).href;
   const paint = () => {
@@ -111,11 +113,11 @@ async function squigOpen() {
   async function fetchFirst(urls) { for (const u of urls) { try { const pts = parseFR(await get(u)); if (pts.length > 10) return pts; } catch {} } return null; }
   async function loadPhone(it) {
     // curves from another database were measured on a different rig, so they must not be mixed silently
-    const clash = S.meas.filter(m => m.src && m.src !== base);
+    const clash = S.meas.filter(m => m.src !== base);
     if (clash.length) {
-      const r = await modal({ title: 'Different measurement rig', html: `<p>You already have curves from <b>${esc(clash[0].srcName || clash[0].src)}</b>. <b>${esc(it.title)}</b> is from <b>${esc(siteName)}</b>, a different database, so it was measured on a different rig, with a different ear or coupler.</p><p>Overlaying them is misleading, and Auto-EQ would average them together.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Keep both anyway', value: 'keep' }, { label: 'Replace the current curves', primary: true, value: 'replace' }] });
+      const r = await modal({ title: 'Different measurement rig', html: `<p>${clash[0].src ? `You already have curves from <b>${esc(clash[0].srcName || clash[0].src)}</b>` : 'You already have curves of <b>unknown origin</b> (imported from a file, or loaded by an older version of the app)'}. <b>${esc(it.title)}</b> is from <b>${esc(dbLabel())}</b>${clash[0].src ? ', a different database (for example the IEM and headphone databases on one site use different rigs)' : ''}, so it may have been measured on a different rig, with a different ear or coupler.</p><p>Overlaying them is misleading, and Auto-EQ would average them together.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Keep both anyway', value: 'keep' }, { label: 'Replace the current curves', primary: true, value: 'replace' }] });
       if (!r) return status('Cancelled.');
-      if (r === 'replace') { S.meas = S.meas.filter(m => !m.src || m.src === base); update(true); }
+      if (r === 'replace') { S.meas = S.meas.filter(m => m.src === base); update(true); }
     }
     status('Loading ' + it.title + '…'); let n = 0, used = 0; const tried = [], samples = nSamples ? Array.from({ length: nSamples }, (_, i) => String(i + 1)) : [''];
     const grab = async (side, k) => { const urls = squigVariants(it.name, it.file, side + k).map(f => rel(dir + encodeURIComponent(f))); const pts = await fetchFirst(urls); if (!pts || pts.length < 20) tried.push(urls[0]); return pts && pts.length >= 20 ? pts : null; };
@@ -124,9 +126,9 @@ async function squigOpen() {
       if (!curves.length && nSamples) { const p = await grab(side, ''); if (p) curves = [p]; }
       if (!curves.length) continue; used = Math.max(used, curves.length);
       const pts = curves.length === 1 ? curves[0] : GRID.map(f => [f, 20 * Math.log10(curves.reduce((a, c) => a + Math.pow(10, interp(c, f) / 20), 0) / curves.length)]);
-      addMeas(`${it.title}${it.variant ? ' (' + it.variant + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, sides.length > 1 ? side : 'both', { base, name: siteName }); n++;
+      addMeas(`${it.title}${it.variant ? ' (' + it.variant + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, sides.length > 1 ? side : 'both', { base, name: dbLabel() }); n++;
     }
-    if (!n) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) { addMeas(it.title, pts, 'both', { base, name: siteName }); n++; } }
+    if (!n) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) { addMeas(it.title, pts, 'both', { base, name: dbLabel() }); n++; } }
     status(n ? `Added ${n} measurement${n > 1 ? 's' : ''}: ${it.title}${used > 1 ? ' (average of ' + used + ' samples)' : ''}` : (/hangout.audio/.test(base) ? 'This site encrypts its measurement files (it is a members-only tool), so they cannot be imported directly. Export the curve from its page and use Import file… instead.' : `Could not download that measurement. Tried: ${tried[0] || ''}`)); update(true); if (S.tab === 'meas') renderTab();
   }
   const curveUrls = name => [dir + 'targets/' + name + ' Target', dir + name + ' Target', dir + 'targets/' + name, dir + name].map(p => rel(p.split('/').map(encodeURIComponent).join('/') + '.txt'));
@@ -270,6 +272,7 @@ function clearEQ() {
 function tabMeas(p) {
   const o = S.matchOpt;
   p.innerHTML = `<h4>Curves</h4>
+  ${visibleHeadphoneCount() > 1 ? '<p class="note">With several headphones showing, the graph draws one line per headphone: the average of its left and right (the squig.link way). Hide the others to see a single headphone\'s L and R.</p>' : ''}
   <div class="frow"><button id="mSquig">+ squig.link…</button><button id="mFile">Import file…</button></div><div id="mList"></div>
   <h4>Target</h4>
   <div id="tRow"></div>
@@ -278,10 +281,11 @@ function tabMeas(p) {
   ${qfCard()}`;
   const q = s => p.querySelector(s), L = q('#mList'); qfWire(p);
   const offInput = (obj, cb) => { const i = document.createElement('input'); i.className = 'off'; i.title = 'Offset (dB)'; i.value = (+obj.off || 0); i.onfocus = () => i.select(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const v = parseNum(i.value); obj.off = isFinite(v) ? clamp(v, -60, 60) : 0; cb(); }; return i; };
+  const mixedSrc = new Set(S.meas.map(x => x.src || 'unknown')).size > 1;
   S.meas.forEach((m, i) => {
     const r = document.createElement('div'); r.className = 'crow';
     r.innerHTML = `<i class="dot" style="background:${tc(m.color)}"></i><span class="nm" title="${esc(m.name)}">${esc(m.name)}</span><span class="ctl"><select><option value="both">L+R</option><option value="L">L</option><option value="R">R</option></select><span class="slot"></span>
-    <button class="ibtn sm ${m.on ? 'on' : ''}" title="Show / hide">👁</button><button class="ibtn sm ${m.res ? 'on' : ''}" title="Show with EQ applied">∿</button><button class="ibtn sm" title="Remove">✕</button></span>${(m.srcName || m.pre) ? `<em title="${m.pre ? 'This file looks already smoothed. ' : ''}${esc(m.src || '')}">${esc([m.srcName, m.pre ? 'smoothed' : ''].filter(Boolean).join(' · '))}</em>` : ''}`;
+    <button class="ibtn sm ${m.on ? 'on' : ''}" title="Show / hide">👁</button><button class="ibtn sm ${m.res ? 'on' : ''}" title="Show with EQ applied">∿</button><button class="ibtn sm" title="Remove">✕</button></span>${(m.srcName || m.pre || mixedSrc) ? `<em title="${m.pre ? 'This file looks already smoothed. ' : ''}${esc(m.src || '')}">${esc([m.srcName || (mixedSrc ? 'unknown source' : ''), m.pre ? 'smoothed' : ''].filter(Boolean).join(' · '))}</em>` : ''}`;
     const [sel, b1, b2, b3] = r.querySelectorAll('select,button'); sel.value = m.ch; r.querySelector('.slot').append(offInput(m, () => update(true)));
     sel.onchange = () => { m.ch = sel.value; update(true); }; b1.onclick = () => { m.on = !m.on; update(true); }; b2.onclick = () => { m.res = !m.res; update(true); }; b3.onclick = () => { S.meas.splice(i, 1); update(true); }; L.append(r);
   });
@@ -454,6 +458,48 @@ async function exportDialog() {
   const fmt = (root.querySelector('input[name=xf]:checked') || {}).value || 'param'; const text = fmt === 'graphic' ? graphicEqText() : buildConfig(false);
   if (r === 'copy') { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Could not copy'); } }
   else if (await api.saveFile(fmt === 'graphic' ? 'sculpt-eq-graphic.txt' : 'sculpt-eq-preset.txt', text)) toast('Exported');
+}
+
+/* ================= settings window ================= */
+async function openSettings() {
+  const s = apoSt || {}, light = () => S.theme === 'light' ? 'light' : 'dark';
+  const swatches = () => Object.keys(ACCENTS).map(k => `<button class="sw ${S.accent === k ? 'on' : ''}" data-a="${k}" title="${ACCENTS[k].name}" style="background:${ACCENTS[k][light()][0]}"></button>`).join('');
+  const html = `<div class="set">
+   <h4>Appearance</h4>
+   <div class="srow"><label>Theme</label><div class="seg" id="stTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+   <div class="srow"><label>Accent colour</label><div class="sws" id="stSw">${swatches()}</div></div>
+   <div class="srow"><label>Interface size</label><select id="stZoom"><option value="0.85">85%</option><option value="1">100%</option><option value="1.15">115%</option><option value="1.3">130%</option><option value="1.5">150%</option></select></div>
+   <div class="srow"><label>Curve thickness</label><input type="range" id="stLine" min="0.6" max="2" step="0.1"></div>
+   <label class="chk"><input type="checkbox" id="stLabels"> Show curve labels on the graph</label>
+   <h4>Behaviour</h4>
+   <label class="chk"><input type="checkbox" id="stIndep"> Auto-EQ corrects left and right separately (off = one linked EQ)</label>
+   <label class="chk"><input type="checkbox" id="stAhr"> Include automatic headroom (AHR) in exported presets</label>
+   <h4>Equalizer APO</h4>
+   <p class="note">Config folder: <code>${esc(s.dir || '?')}</code><br>Output file: <code>${esc(s.file || '')}</code><br>Sculpt EQ writes its own file and includes it from <code>config.txt</code>, the way Peace does. The EQ keeps running after you close this app.</p>
+   <div class="frow"><button id="stDir">Change folder…</button><button id="stDisc">Disconnect</button><button id="stConn">Reconnect</button></div>
+   <h4>Shortcuts</h4>
+   <p class="note">Ctrl+Z / Ctrl+Y undo and redo · Delete removes the selected bands · Shift-click or drag a box to select several · Shift while dragging = fine · mouse wheel over a band = Q · Ctrl+wheel on the graph = vertical zoom · hold the headphone button in the band popup to inspect a band.</p>
+   <h4>Data</h4>
+   <div class="frow"><button id="stReset">Reset all settings and saved data…</button></div>
+  </div>`;
+  modal({ title: 'Settings', html, wide: true, buttons: [{ label: 'Close', primary: true, value: true }] });
+  const root = document.querySelector('#modalRoot .ovl:last-child'), q = x => root.querySelector(x);
+  const themeBtns = () => q('#stTheme').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
+  themeBtns(); q('#stZoom').value = String(S.zoom || 1); q('#stLine').value = S.lineW || 1; q('#stLabels').checked = S.labels; q('#stIndep').checked = !!S.matchOpt.indep; q('#stAhr').checked = !!S.ahrExport;
+  q('#stTheme').querySelectorAll('button').forEach(b => b.onclick = () => { S.theme = b.dataset.v; applyTheme(); themeBtns(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); });
+  const wireSw = () => q('#stSw').querySelectorAll('.sw').forEach(b => b.onclick = () => { S.accent = b.dataset.a; applyAppearance(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); }); wireSw();
+  q('#stZoom').onchange = e => { S.zoom = +e.target.value; applyAppearance(); persist(); };
+  q('#stLine').oninput = e => { S.lineW = +e.target.value; draw(); persist(); };
+  q('#stLabels').onchange = e => { S.labels = e.target.checked; update(false); };
+  q('#stIndep').onchange = e => { S.matchOpt.indep = e.target.checked; persist(); };
+  q('#stAhr').onchange = e => { S.ahrExport = e.target.checked; persist(); };
+  q('#stDir').onclick = async () => { apoSt = Object.assign(apoSt || {}, await api.chooseDir()); await refreshApo(); doWrite(); toast('Config folder updated'); };
+  q('#stDisc').onclick = async () => { await api.disconnect(); await refreshApo(); toast('Disconnected'); };
+  q('#stConn').onclick = async () => { const x = await api.connect(); await refreshApo(); doWrite(); toast(x.ok ? 'Connected' : x.error); };
+  q('#stReset').onclick = async () => {
+    const ok = await modal({ title: 'Reset everything?', html: '<p>This clears your settings, presets, loaded curves and the current EQ, then restarts the interface. Your Equalizer APO config file is left as it is.</p>', buttons: [{ label: 'Cancel', value: false }, { label: 'Reset', primary: true, value: true }] });
+    if (ok) { localStorage.clear(); location.reload(); }
+  };
 }
 
 /* ================= init ================= */

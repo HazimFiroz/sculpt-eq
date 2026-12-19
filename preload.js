@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 contextBridge.exposeInMainWorld('apo', {
   status: () => ipcRenderer.invoke('apo:status'),
   write: t => ipcRenderer.invoke('apo:write', t),
@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld('apo', {
   fetchText: u => ipcRenderer.invoke('net:fetchText', u),
   onTray: cb => ipcRenderer.on('tray:cmd', (_e, c) => cb(c)),
   trayState: s => ipcRenderer.send('tray:state', s),
+  setZoom: f => webFrame.setZoomFactor(f),
   overlay: c => ipcRenderer.invoke('ui:overlay', c)
 });

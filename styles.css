@@ -253,3 +253,17 @@ button.pri:hover{background:var(--acc);filter:brightness(.88)}
 .bio{display:flex;gap:8px;padding:0 12px 10px}
 .bio button{flex:1;padding:9px 10px;border-radius:10px;font-weight:600;background:var(--panel2);border:1px solid var(--mut)}
 .bio button:hover{background:var(--accbg);border-color:var(--txt)}
+/* ---- settings window ---- */
+.mdl .body{max-height:68vh;overflow:auto;padding-right:6px}
+.set h4{margin:16px 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.set h4:first-child{margin-top:0}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}
+.srow label{color:var(--txt)}
+.srow input[type=range]{width:200px;accent-color:var(--txt)}
+.srow select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--txt)}
+.sws{display:flex;gap:10px}
+.sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.sw.on{outline:2px solid var(--txt);outline-offset:2px}
+.set .seg button.on{background:var(--acc);color:var(--onacc)}
+#settingsBtn{border-radius:18px;padding:6px 14px}
+#settingsBtn{white-space:nowrap}

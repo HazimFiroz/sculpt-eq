@@ -10,7 +10,7 @@ const S = {
   range: 20, theme: 'dark', tol: true, smooth: 12,
   tilt: { mode: 'full', amt: 0 }, contrast: 0, polarity: false, mono: false, xf: { on: false, preset: 'chumoy', fc: 700, feed: 6 },
   conv: { path: '', name: '', on: true, swap: false, resp: null },
-  meas: [], target: null, ttilt: 0, flat: false, normHz: 500, normMode: 'db', normDb: 40, xr: [20, 20000], showEQ: true, labels: true, tgtOn: true, site: null, bounds: null, matchOpt: { lo: 20, hi: 20000, n: 8, shelf: true, preserve: false, indep: true },
+  meas: [], target: null, ttilt: 0, flat: false, normHz: 500, normMode: 'db', normDb: 40, xr: [20, 20000], showEQ: true, labels: true, tgtOn: true, site: null, bounds: null, matchOpt: { lo: 20, hi: 20000, n: 8, shelf: true, preserve: false, indep: false }, accent: 'white', zoom: 1, lineW: 1,
   cmp: { flat: false, match: true, weight: 'K', offset: 0 }, slot: 'A', slots: { A: null, B: null },
   preset: '', presetHash: '', inspect: -1, test: false, abx: null, tab: 'bands', mk: { a: null, b: null, arm: null }
 };
@@ -301,6 +301,16 @@ function normOffset(curves) {
   const c = Math.log(S.normHz / 20) / Math.log(1000) * (NG - 1), a = Math.max(0, Math.round(c) - 2), b = Math.min(NG - 1, Math.round(c) + 2); let t = 0; for (let i = a; i <= b; i++) t += avg[i]; return 60 - t / (b - a + 1);
 }
 const baseName = m => m.name.replace(/\s[LR]$/, '');
+const hpKey = m => (m.ch === 'L' || m.ch === 'R') ? (m.src || '') + '|' + baseName(m) : 'solo' + m.id;
+const visibleHeadphoneCount = () => new Set(S.meas.filter(m => m.on).map(hpKey)).size;
+function measSets() {
+  const off = m => m.off ? ` (${m.off > 0 ? '+' : ''}${m.off} dB)` : '';
+  if (visibleHeadphoneCount() > 1) {
+    const g = new Map(); S.meas.forEach(m => { const k = hpKey(m); if (!g.has(k)) g.set(k, []); g.get(k).push(m); });
+    return [...g.values()].filter(ms => ms.some(m => m.on)).map(ms => ({ members: ms, color: ms[0].color, label: ms.length > 1 ? baseName(ms[0]) : ms[0].name + off(ms[0]) }));
+  }
+  return S.meas.map(m => ({ members: [m], color: m.color, label: m.name + off(m) }));
+}
 const measGroup = m => (m.ch === 'L' || m.ch === 'R') ? [m, ...S.meas.filter(x => x !== m && (x.ch === 'L' || x.ch === 'R') && x.ch !== m.ch && baseName(x) === baseName(m))] : [m];
 const nKey = () => S.normMode + '|' + S.normDb + '|' + S.normHz;
 function md(m) { const g = measGroup(m), off = memo('m|' + g.map(x => x.id + x.name).join(',') + '|' + nKey(), () => normOffset(g.map(x => x.data))), o2 = +m.off || 0; return m.data.map(v => v + off + o2); }
@@ -346,11 +356,15 @@ function draw() {
   if (window.genFreq && window.genPlaying && window.genPlaying() && window.genFreq() > 0) { ctx.strokeStyle = css('--txt'); ctx.beginPath(); ctx.moveTo(fx(window.genFreq()), PAD.t); ctx.lineTo(fx(window.genFreq()), H - PAD.b); ctx.stroke(); }
   if (S.conv.path && S.conv.on && S.conv.resp) line(sh(S.conv.resp), mut, 1.2, [2, 3]);
   const eqAll = sumCurve(effBands(S, arrKey())), hasEQ = eqAll.some(v => Math.abs(v) > 0.005); let anyRes = false;
-  S.meas.forEach(m => { if (!m.on) return; line(disp(visibleMeasData(m)), tc(m.color), 1.8); });
+  const sets = measSets();
+  sets.forEach(st => { const ds = st.members.filter(m => m.on).map(visibleMeasData); if (ds.length) line(disp(ampAvg(ds)), tc(st.color), 1.8 * (S.lineW || 1)); });
   const selB = sb();
   if (selB && selB.on) { const c = sh(bandCurve(selB)), col = bc(S.sel); ctx.beginPath(); c.forEach((v, i) => { const x = fx(GRID[i]), y = gy(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.lineTo(fx(GRID[NG - 1]), gy(c0)); ctx.lineTo(fx(GRID[0]), gy(c0)); ctx.closePath(); ctx.fillStyle = col + '22'; ctx.fill(); line(c, col, 1.6); }
   if (!S.bypass) {
-    S.meas.forEach(m => { if (!m.on || !m.res) return; const e = eqFor(m.ch); if (!e.some(v => Math.abs(v) > 0.005)) return; const d = visibleMeasData(m); line(disp(d.map((v, i) => v + e[i])), css('--acc'), 3, anyRes ? [9, 5] : null); anyRes = true; });
+    sets.forEach(st => {
+      const rs = []; st.members.forEach(m => { if (!m.on || !m.res) return; const e = eqFor(m.ch); if (!e.some(v => Math.abs(v) > 0.005)) return; const dd = visibleMeasData(m); rs.push(dd.map((v, i) => v + e[i])); });
+      if (!rs.length) return; line(disp(ampAvg(rs)), css('--acc'), 3 * (S.lineW || 1), anyRes ? [9, 5] : null); anyRes = true;
+    });
     if (S.showEQ && hasEQ) { if (anyRes) line(sh(eqAll), css('--grn'), 1.4); else line(sh(eqAll), css('--acc'), 3); }
   }
   ctx.restore();
@@ -364,11 +378,11 @@ function draw() {
   if (marq) { ctx.fillStyle = '#ffffff14'; ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 1; const x = Math.min(marq.x0, marq.x1), y = Math.min(marq.y0, marq.y1); ctx.fillRect(x, y, Math.abs(marq.x1 - marq.x0), Math.abs(marq.y1 - marq.y0)); ctx.strokeRect(x + .5, y + .5, Math.abs(marq.x1 - marq.x0), Math.abs(marq.y1 - marq.y0)); }
   // curve labels in the bottom-left, like squig.link
   if (S.labels) {
-    const items = []; if (S.bounds && S.tol) items.push(['Preference bounds', mut, true]); if (S.target) items.push([S.target.name + ' Target' + (S.flat ? ' (compensated)' : ''), mut, S.tgtOn]);
-    S.meas.forEach(m => items.push([m.name + (m.off ? ` (${m.off > 0 ? '+' : ''}${m.off} dB)` : ''), m.color, m.on]));
+    const items = []; if (new Set(S.meas.filter(m => m.on).map(m => m.src || 'unknown')).size > 1) items.push(['⚠ Curves from different rigs are shown together', '#e0716c', true]); if (S.bounds && S.tol) items.push(['Preference bounds', mut, true]); if (S.target) items.push([S.target.name + ' Target' + (S.flat ? ' (compensated)' : ''), mut, S.tgtOn]);
+    measSets().forEach(st => items.push([st.label, st.color, st.members.some(m => m.on)]));
     const nb = act().filter(b => b.on).length, anyR = anyRes; if (anyR) items.push(['Result with EQ' + (S.flat && S.target ? ' (compensated)' : ''), css('--acc'), true]); if (nb && S.showEQ && hasEQ) items.push([`EQ curve — ${!S.ms && S.edit !== 'linked' ? 'L ' + S.L.filter(b => b.on).length + ' · R ' + S.R.filter(b => b.on).length + ' filters' : nb + ' filter' + (nb > 1 ? 's' : '')}`, anyR ? css('--grn') : css('--acc'), true]);
     ctx.font = 'bold 14px Segoe UI'; ctx.textAlign = 'left'; const maxW = (W - PAD.l - PAD.r) * 0.6;
-    items.forEach((it, i) => { let t = it[0]; while (ctx.measureText(t).width > maxW && t.length > 8) t = t.slice(0, -2); if (t !== it[0]) t += '…'; ctx.globalAlpha = it[2] ? 0.95 : 0.35; ctx.fillStyle = it[1] === mut || it[1] === css('--acc') || it[1] === css('--grn') ? it[1] : tc(it[1]); ctx.fillText(t, PAD.l + 12, H - PAD.b - 10 - (items.length - 1 - i) * 19); });
+    items.forEach((it, i) => { let t = it[0]; while (ctx.measureText(t).width > maxW && t.length > 8) t = t.slice(0, -2); if (t !== it[0]) t += '…'; ctx.globalAlpha = it[2] ? 0.95 : 0.35; ctx.fillStyle = it[1] === mut || it[1] === css('--acc') || it[1] === css('--grn') || it[1] === '#e0716c' ? it[1] : tc(it[1]); ctx.fillText(t, PAD.l + 12, H - PAD.b - 10 - (items.length - 1 - i) * 19); });
     ctx.globalAlpha = 1;
   }
   if (S.lockEdit) { ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.font = '11px Segoe UI'; ctx.fillText('🔒 editing locked', W - 18, PAD.t + 16); }
@@ -504,22 +518,20 @@ $('#shot').onclick = async () => {
 };
 $('#gSquig').onclick = () => squigOpen(); $('#gImport').onclick = () => importMeasFile();
 $('#themeBtn').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); update(false); };
-function applyTheme() { document.body.classList.toggle('light', S.theme === 'light'); $('#themeBtn').textContent = S.theme === 'light' ? '☀' : '☾'; const c = S.theme === 'light' ? ['#f1f1f2', '#1b1b1d'] : ['#0e0e10', '#c9c9cd']; api.overlay({ color: c[0], symbol: c[1] }); }
-$('#settingsBtn').onclick = async () => {
-  const s = apoSt || {};
-  const r = await modal({
-    title: 'Settings', html: `<p>Config folder: <code>${esc(s.dir || '?')}</code></p><p>Output file: <code>${esc(s.file || '')}</code></p>
-    <p><label class="inl"><input type="checkbox" id="setAhr" ${S.ahrExport ? 'checked' : ''}> Include automatic headroom (AHR) attenuation in exported presets</label></p>
-    <p>Sculpt EQ writes its own file and includes it from <code>config.txt</code>, the way Peace does. The EQ keeps running in Equalizer APO after you close this app.</p>
-    <p>Keys: Ctrl+Z / Ctrl+Y undo/redo · Delete removes selected bands · Shift-click or drag a box to multi-select · Shift while dragging = fine · wheel over a band = Q · Ctrl+wheel = vertical zoom · hold the 🎧 button to inspect a band.</p>`,
-    buttons: [{ label: 'Close', value: false }, { label: 'Change folder…', value: 'dir' }, { label: 'Disconnect', value: 'disc' }, { label: 'Reconnect', primary: true, value: 'conn' }]
-  });
-  const ah = document.getElementById('setAhr'); if (ah) S.ahrExport = ah.checked;
-  if (r === 'dir') apoSt = Object.assign(apoSt, await api.chooseDir());
-  if (r === 'disc') { await api.disconnect(); toast('Disconnected'); }
-  if (r === 'conn') { const x = await api.connect(); toast(x.ok ? 'Connected' : x.error); }
-  await refreshApo(); doWrite();
+function applyTheme() { document.body.classList.toggle('light', S.theme === 'light'); $('#themeBtn').textContent = S.theme === 'light' ? '☀' : '☾'; const c = S.theme === 'light' ? ['#f1f1f2', '#1b1b1d'] : ['#0e0e10', '#c9c9cd']; api.overlay({ color: c[0], symbol: c[1] }); applyAppearance(); }
+const ACCENTS = {
+  white: { name: 'White', dark: ['#f2f2f3', '#26262a', '#0e0e10'], light: ['#1b1b1d', '#e9e9eb', '#ffffff'] },
+  blue: { name: 'Blue', dark: ['#6ea8ff', '#1c2a44', '#06101f'], light: ['#2563eb', '#dbe7ff', '#ffffff'] },
+  green: { name: 'Green', dark: ['#6fd08c', '#1a3324', '#07150d'], light: ['#15803d', '#d7f0df', '#ffffff'] },
+  amber: { name: 'Amber', dark: ['#f0b450', '#3a2d14', '#1a1204'], light: ['#b45309', '#fdebc8', '#ffffff'] },
+  rose: { name: 'Rose', dark: ['#ff8fb1', '#3a1c27', '#1f0a12'], light: ['#be185d', '#fbd9e6', '#ffffff'] }
 };
+function applyAppearance() {
+  const v = (ACCENTS[S.accent] || ACCENTS.white)[S.theme === 'light' ? 'light' : 'dark'], st = document.body.style;
+  if (!S.accent || S.accent === 'white') ['--acc', '--accbg', '--onacc'].forEach(k => st.removeProperty(k)); else { st.setProperty('--acc', v[0]); st.setProperty('--accbg', v[1]); st.setProperty('--onacc', v[2]); }
+  api.setZoom(S.zoom || 1); if (typeof draw === 'function' && W) draw();
+}
+$('#settingsBtn').onclick = () => openSettings();
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -552,18 +564,18 @@ function update(full = true) {
   paintStatus(); api.trayState({ bypass: S.bypass, mute: S.mute }); scheduleWrite();
   clearTimeout(saveT); saveT = setTimeout(persist, 400);
 }
-const PERSIST = ['L', 'R', 'M', 'S', 'edit', 'ms', 'trim', 'vol', 'autoPre', 'ahrExport', 'ctl', 'range', 'theme', 'tol', 'smooth', 'tilt', 'contrast', 'polarity', 'mono', 'xf', 'mute', 'bypass', 'matchOpt', 'ttilt', 'flat', 'normHz', 'normMode', 'normDb', 'xr', 'showEQ', 'labels', 'tgtOn', 'site', 'cmp', 'preset', 'presetHash', 'tab'];
+const PERSIST = ['L', 'R', 'M', 'S', 'edit', 'ms', 'trim', 'vol', 'autoPre', 'ahrExport', 'ctl', 'range', 'theme', 'tol', 'smooth', 'tilt', 'contrast', 'polarity', 'mono', 'xf', 'mute', 'bypass', 'matchOpt', 'ttilt', 'flat', 'normHz', 'normMode', 'normDb', 'xr', 'showEQ', 'labels', 'tgtOn', 'site', 'accent', 'zoom', 'lineW', 'cmp', 'preset', 'presetHash', 'tab'];
 function persist() {
   try {
     const o = {}; PERSIST.forEach(k => o[k] = S[k]);
     o.meas = S.meas.map(m => ({ ...m, data: Array.from(m.data, v => +v.toFixed(2)) })); o.target = S.target ? { off: S.target.off || 0, name: S.target.name, data: Array.from(S.target.data, v => +v.toFixed(2)) } : null;
-    o.nz2 = 1; o.bounds = S.bounds ? { up: Array.from(S.bounds.up, v => +v.toFixed(2)), lo: Array.from(S.bounds.lo, v => +v.toFixed(2)), df: Array.from(S.bounds.df, v => +v.toFixed(2)) } : null; o.conv = { path: S.conv.path, name: S.conv.name, on: S.conv.on, swap: S.conv.swap };
+    o.nz2 = 1; o.ui2 = 1; o.bounds = S.bounds ? { up: Array.from(S.bounds.up, v => +v.toFixed(2)), lo: Array.from(S.bounds.lo, v => +v.toFixed(2)), df: Array.from(S.bounds.df, v => +v.toFixed(2)) } : null; o.conv = { path: S.conv.path, name: S.conv.name, on: S.conv.on, swap: S.conv.swap };
     localStorage['sculpt.state'] = JSON.stringify(o);
   } catch {}
 }
 function restore() {
   let o = null; try { o = JSON.parse(localStorage['sculpt.state']); } catch {}
-  if (o) { PERSIST.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); S.meas = (o.meas || []).map(m => ({ ...m, data: Float64Array.from(m.data) })); S.meas.forEach((m, i) => { if (!MCOLORS.includes(m.color)) m.color = MCOLORS[i % MCOLORS.length]; }); /* old grey curves get real colours back */ S.target = o.target ? { off: o.target.off || 0, name: o.target.name, data: Float64Array.from(o.target.data) } : null; if (!o.nz2) { S.normMode = 'db'; S.normDb = 40; S.normHz = 500; } /* one-time reset to squig.link's defaults */ if (o.bounds) S.bounds = { up: Float64Array.from(o.bounds.up), lo: Float64Array.from(o.bounds.lo), df: Float64Array.from(o.bounds.df) }; if (o.conv) Object.assign(S.conv, o.conv); }
+  if (o) { PERSIST.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); S.meas = (o.meas || []).map(m => ({ ...m, data: Float64Array.from(m.data) })); S.meas.forEach((m, i) => { if (!MCOLORS.includes(m.color)) m.color = MCOLORS[i % MCOLORS.length]; }); /* old grey curves get real colours back */ S.target = o.target ? { off: o.target.off || 0, name: o.target.name, data: Float64Array.from(o.target.data) } : null; if (!o.ui2) { S.matchOpt.indep = false; if (!S.ms && sameBands(S.L, S.R)) S.edit = 'linked'; } /* linked editing is the default */ if (!o.nz2) { S.normMode = 'db'; S.normDb = 40; S.normHz = 500; } /* one-time reset to squig.link's defaults */ if (o.bounds) S.bounds = { up: Float64Array.from(o.bounds.up), lo: Float64Array.from(o.bounds.lo), df: Float64Array.from(o.bounds.df) }; if (o.conv) Object.assign(S.conv, o.conv); }
   else { S.L = [defaultBand(60), defaultBand(1000), defaultBand(8000)]; S.R = clone(S.L); }
   if (S.tab === undefined) S.tab = 'bands';
 }
