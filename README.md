@@ -52,6 +52,7 @@ Click the status chip at the top. If it says "Not connected", confirm and the ap
 - Crossfeed and Mid/Side are written as Equalizer APO `Copy:` commands.
 - Some squig.link sites (for example Crinacle's hangout.audio) encrypt their measurement files and can't be imported directly; export a curve from the site and use Import file instead.
 - Preference bounds, targets and compensation come from the squig.link site you load.
+- Made almost entirely with claude lol. Was created for my own use and decided it might be useful to some poor soul out there. Heavily inspired by graphworks eq. Check them out here https://graph.headphones.com/eq
 
 ## Layout
 
