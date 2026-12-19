@@ -1,9 +1,9 @@
 'use strict';
 /* ================= measurements ================= */
 let measId = 1;
-function addMeas(name, pts, ch) {
+function addMeas(name, pts, ch, src) {
   const data = gridFromPts(pts), rough = roughness(data);
-  S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: MCOLORS[S.meas.length % MCOLORS.length], pre: rough < 0.25, off: 0 });
+  S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: MCOLORS[S.meas.length % MCOLORS.length], pre: rough < 0.25, off: 0, src: src ? src.base : null, srcName: src ? src.name : null });
 }
 async function importMeasFile() {
   const f = await api.openFile('Import measurement (squig.link .txt/.csv export)'); if (!f) return;
@@ -21,6 +21,7 @@ function runAutoEQ(opts) {
   if (S.lockEdit) return toast('Editing is locked');
   if (opts.base) ['L', 'R', 'M', 'S'].forEach(k => { S[k] = clone(opts.base[k]); }); // live re-fit starts from the EQ as it was before the fit
   const vis = S.meas.filter(m => m.on); if (!vis.length) return toast('Import a measurement first');
+  if (new Set(vis.map(m => m.src).filter(Boolean)).size > 1) return toast('The visible curves come from different databases (different rigs). Hide or remove one set before running Auto-EQ.');
   const o = S.matchOpt, tgt = tgtData() || new Float64Array(NG), mL = vis.find(m => m.ch === 'L'), mR = vis.find(m => m.ch === 'R');
   if (!opts.quiet) pushHist(); let info = '';
   const st = (o.strength == null ? 100 : o.strength) / 100;
@@ -94,7 +95,7 @@ async function squigOpen() {
   modal({ title: 'squig.link database', html: h, wide: true, buttons: [{ label: 'Close', value: false }] });
   const root = document.querySelector('#modalRoot .ovl:last-child'), q = s => root.querySelector(s);
   q('#sqUrl').value = localStorage['sculpt.squig'] || 'https://kr0mka.squig.link/';
-  let base = '', items = [], dir = 'data/', tdirs = [], sides = ['L', 'R'], nSamples = 0;
+  let base = '', siteName = '', items = [], dir = 'data/', tdirs = [], sides = ['L', 'R'], nSamples = 0;
   const status = t => q('#sqStatus').textContent = t;
   const get = async url => { const r = await api.fetchText(url); if (!r.ok) throw new Error(r.error || 'request failed'); return r.text; };
   const rel = (p, b) => new URL(p, b || base).href;
@@ -109,6 +110,13 @@ async function squigOpen() {
   };
   async function fetchFirst(urls) { for (const u of urls) { try { const pts = parseFR(await get(u)); if (pts.length > 10) return pts; } catch {} } return null; }
   async function loadPhone(it) {
+    // curves from another database were measured on a different rig, so they must not be mixed silently
+    const clash = S.meas.filter(m => m.src && m.src !== base);
+    if (clash.length) {
+      const r = await modal({ title: 'Different measurement rig', html: `<p>You already have curves from <b>${esc(clash[0].srcName || clash[0].src)}</b>. <b>${esc(it.title)}</b> is from <b>${esc(siteName)}</b>, a different database, so it was measured on a different rig, with a different ear or coupler.</p><p>Overlaying them is misleading, and Auto-EQ would average them together.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Keep both anyway', value: 'keep' }, { label: 'Replace the current curves', primary: true, value: 'replace' }] });
+      if (!r) return status('Cancelled.');
+      if (r === 'replace') { S.meas = S.meas.filter(m => !m.src || m.src === base); update(true); }
+    }
     status('Loading ' + it.title + '…'); let n = 0, used = 0; const tried = [], samples = nSamples ? Array.from({ length: nSamples }, (_, i) => String(i + 1)) : [''];
     const grab = async (side, k) => { const urls = squigVariants(it.name, it.file, side + k).map(f => rel(dir + encodeURIComponent(f))); const pts = await fetchFirst(urls); if (!pts || pts.length < 20) tried.push(urls[0]); return pts && pts.length >= 20 ? pts : null; };
     for (const side of sides) {
@@ -116,9 +124,9 @@ async function squigOpen() {
       if (!curves.length && nSamples) { const p = await grab(side, ''); if (p) curves = [p]; }
       if (!curves.length) continue; used = Math.max(used, curves.length);
       const pts = curves.length === 1 ? curves[0] : GRID.map(f => [f, 20 * Math.log10(curves.reduce((a, c) => a + Math.pow(10, interp(c, f) / 20), 0) / curves.length)]);
-      addMeas(`${it.title}${it.variant ? ' (' + it.variant + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, sides.length > 1 ? side : 'both'); n++;
+      addMeas(`${it.title}${it.variant ? ' (' + it.variant + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, sides.length > 1 ? side : 'both', { base, name: siteName }); n++;
     }
-    if (!n) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) { addMeas(it.title, pts, 'both'); n++; } }
+    if (!n) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) { addMeas(it.title, pts, 'both', { base, name: siteName }); n++; } }
     status(n ? `Added ${n} measurement${n > 1 ? 's' : ''}: ${it.title}${used > 1 ? ' (average of ' + used + ' samples)' : ''}` : (/hangout.audio/.test(base) ? 'This site encrypts its measurement files (it is a members-only tool), so they cannot be imported directly. Export the curve from its page and use Import file… instead.' : `Could not download that measurement. Tried: ${tried[0] || ''}`)); update(true); if (S.tab === 'meas') renderTab();
   }
   const curveUrls = name => [dir + 'targets/' + name + ' Target', dir + name + ' Target', dir + 'targets/' + name, dir + name].map(p => rel(p.split('/').map(encodeURIComponent).join('/') + '.txt'));
@@ -160,7 +168,7 @@ async function squigOpen() {
       (Array.isArray(book) ? book : []).forEach(br => { if (Array.isArray(br.phones)) br.phones.forEach(p => add(br.name, p)); else if (br.file || br.name) add('', br); });
       const dc = cfg.match(/\bdefault_channels\s*=\s*\[([^\]]*)\]/); sides = dc ? [...dc[1].matchAll(/["']([^"']+)["']/g)].map(x => x[1]) : ['L', 'R']; if (!sides.length) sides = ['L', 'R'];
       const ns = cfg.match(/\bnum_samples\s*=\s*(\d+)/); nSamples = ns ? +ns[1] : 0;
-      localStorage['sculpt.squig'] = b; const title = (cfg.match(/page_title\s*=\s*["']([^"']+)["']/) || [])[1] || b;
+      localStorage['sculpt.squig'] = b; siteName = (cfg.match(/page_title\s*=\s*["']([^"']+)["']/) || [])[1] || new URL(b).host; const title = (cfg.match(/page_title\s*=\s*["']([^"']+)["']/) || [])[1] || b;
       status(`${title}: ${items.length} measurements. Click one to add it (left and right are added separately).`); paint();
       const tg = q('#sqTargets'), tlist = []; tg.innerHTML = '';
       const tsrc = modern ? cfg.slice(Math.max(0, cfg.indexOf('TARGET_MANIFEST'))).slice(0, 4000) : ((cfg.match(/const\s+targets\s*=\s*\[([\s\S]*?)\]\s*;/) || [])[1] || '');
@@ -273,7 +281,7 @@ function tabMeas(p) {
   S.meas.forEach((m, i) => {
     const r = document.createElement('div'); r.className = 'crow';
     r.innerHTML = `<i class="dot" style="background:${tc(m.color)}"></i><span class="nm" title="${esc(m.name)}">${esc(m.name)}</span><span class="ctl"><select><option value="both">L+R</option><option value="L">L</option><option value="R">R</option></select><span class="slot"></span>
-    <button class="ibtn sm ${m.on ? 'on' : ''}" title="Show / hide">👁</button><button class="ibtn sm ${m.res ? 'on' : ''}" title="Show with EQ applied">∿</button><button class="ibtn sm" title="Remove">✕</button></span>${m.pre ? '<em title="This file looks already smoothed">smoothed</em>' : ''}`;
+    <button class="ibtn sm ${m.on ? 'on' : ''}" title="Show / hide">👁</button><button class="ibtn sm ${m.res ? 'on' : ''}" title="Show with EQ applied">∿</button><button class="ibtn sm" title="Remove">✕</button></span>${(m.srcName || m.pre) ? `<em title="${m.pre ? 'This file looks already smoothed. ' : ''}${esc(m.src || '')}">${esc([m.srcName, m.pre ? 'smoothed' : ''].filter(Boolean).join(' · '))}</em>` : ''}`;
     const [sel, b1, b2, b3] = r.querySelectorAll('select,button'); sel.value = m.ch; r.querySelector('.slot').append(offInput(m, () => update(true)));
     sel.onchange = () => { m.ch = sel.value; update(true); }; b1.onclick = () => { m.on = !m.on; update(true); }; b2.onclick = () => { m.res = !m.res; update(true); }; b3.onclick = () => { S.meas.splice(i, 1); update(true); }; L.append(r);
   });
