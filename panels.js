@@ -3,7 +3,7 @@
 let measId = 1;
 function addMeas(name, pts, ch, src) {
   const data = gridFromPts(pts), rough = roughness(data);
-  S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: MCOLORS[S.meas.length % MCOLORS.length], pre: rough < 0.25, off: 0, src: src ? src.base : null, srcName: src ? src.name : null });
+  S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: MCOLORS[S.meas.length % MCOLORS.length], pre: rough < 0.25, off: 0, src: src ? src.base : null, srcName: src ? src.name : null, site: src && src.dir ? { dir: src.dir, sides: src.sides, nSamples: src.nSamples } : null, item: src && src.item ? { file: src.item.file, name: src.item.name, title: src.item.title, variant: src.item.variant } : null });
 }
 async function importMeasFile() {
   const f = await api.openFile('Import measurement (squig.link .txt/.csv export)'); if (!f) return;
@@ -53,13 +53,14 @@ async function fetchSiteTarget(site, name) {
 async function loadBounds() {
   const st = S.site && S.site.bounds;
   if (!st) return toast(S.site ? 'This site does not publish preference bounds' : 'Load a squig.link site that publishes preference bounds first (e.g. kr0mka.squig.link)');
+  const cs = S.meas.filter(m => m.on && m.src); if (cs.length && !cs.some(m => m.src === S.site.base)) return toast('Your curves are from a different database than the one you last browsed, so its preference bounds would not apply. Open the curves\' own database in the squig.link browser first.');
   toast('Loading preference bounds…');
   const rel = p => new URL(p.split('/').map(encodeURIComponent).join('/') + '.txt', S.site.base).href;
   const get = async u => { const r = await api.fetchText(u); if (!r.ok) throw new Error(r.error || 'download failed'); return parseFR(r.text); };
   try {
     const [u, l] = await Promise.all([get(rel(st.dir + st.name + ' L')), get(rel(st.dir + st.name + ' R'))]);
     const dfp = await fetchSiteTarget(S.site, st.df); if (!dfp) throw new Error('base curve "' + st.df + '" not found');
-    S.bounds = { up: Float64Array.from(GRID, f => interp(u, f)), lo: Float64Array.from(GRID, f => interp(l, f)), df: gridFromPts(dfp) }; S.tol = true; update(true);
+    S.bounds = { up: Float64Array.from(GRID, f => interp(u, f)), lo: Float64Array.from(GRID, f => interp(l, f)), df: gridFromPts(dfp), src: S.site.base }; S.tol = true; update(true);
   } catch (e) { toast('Could not load preference bounds: ' + (e.message || e)); }
 }
 async function pickSiteTarget(name) {
@@ -87,6 +88,29 @@ const squigVariants = (name, file, side) => [`${file} ${side}.txt`, `${file}_${s
 // config.js is JavaScript source: decode \\uXXXX escapes (e.g. "\\u2206 5128 DF") before using names
 const unesc = s => String(s).replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(["'\\\/])/g, '$1');
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// download a headphone's curves from a squig.link database (shared by the browser and by presets that bring their headphone along)
+async function squigFetchPhone(site, it) {
+  const get = async url => { const r = await api.fetchText(url); if (!r.ok) throw new Error(r.error || 'request failed'); return r.text; };
+  const rel = x => new URL(x, site.base).href, dir = site.dir || 'data/', sides = site.sides && site.sides.length ? site.sides : ['L', 'R'], nS = site.nSamples || 0;
+  const fetchFirst = async urls => { for (const u of urls) { try { const pts = parseFR(await get(u)); if (pts.length > 10) return pts; } catch {} } return null; };
+  const samples = nS ? Array.from({ length: nS }, (_, i) => String(i + 1)) : [''], tried = [], out = []; let used = 0;
+  const grab = async (side, k) => { const urls = squigVariants(it.name, it.file, side + k).map(f => rel(dir + encodeURIComponent(f))); const pts = await fetchFirst(urls); if (!pts || pts.length < 20) tried.push(urls[0]); return pts && pts.length >= 20 ? pts : null; };
+  for (const side of sides) {
+    let curves = []; for (const k of samples) { const pp = await grab(side, k); if (pp) curves.push(pp); }
+    if (!curves.length && nS) { const pp = await grab(side, ''); if (pp) curves = [pp]; }
+    if (!curves.length) continue; used = Math.max(used, curves.length);
+    const pts = curves.length === 1 ? curves[0] : GRID.map(f => [f, 20 * Math.log10(curves.reduce((a, c) => a + Math.pow(10, interp(c, f) / 20), 0) / curves.length)]);
+    out.push({ name: `${it.title}${it.variant ? ' (' + it.variant.replace(/^\((.*)\)$/, '$1') + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, ch: sides.length > 1 ? side : 'both' });
+  }
+  if (!out.length) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) out.push({ name: it.title, pts, ch: 'both' }); }
+  return { curves: out, used, tried };
+}
+async function loadPresetHeadphone(pr) {
+  const cs = pr.for && pr.for.curves || []; if (!cs.length) return false; toast('Loading ' + pr.for.names[0] + '…');
+  const fresh = []; for (const c of cs) { const r = await squigFetchPhone(c.site, c.item); r.curves.forEach(x => fresh.push({ x, site: c.site, item: c.item })); }
+  if (!fresh.length) return false;
+  S.meas = []; fresh.forEach(f => addMeas(f.x.name, f.x.pts, f.x.ch, { ...f.site, item: f.item })); update(true); return true;
+}
 async function squigOpen() {
   const h = `<p>Paste the address of a squig.link site or of one of its databases (for example <code>https://name.squig.link/</code> or <code>…/headphones/</code>).</p>
   <div class="row"><input type="text" id="sqUrl" placeholder="https://kr0mka.squig.link/"><button class="pri" id="sqLoad">Load</button></div>
@@ -119,17 +143,9 @@ async function squigOpen() {
       if (!r) return status('Cancelled.');
       if (r === 'replace') { S.meas = S.meas.filter(m => m.src === base); update(true); }
     }
-    status('Loading ' + it.title + '…'); let n = 0, used = 0; const tried = [], samples = nSamples ? Array.from({ length: nSamples }, (_, i) => String(i + 1)) : [''];
-    const grab = async (side, k) => { const urls = squigVariants(it.name, it.file, side + k).map(f => rel(dir + encodeURIComponent(f))); const pts = await fetchFirst(urls); if (!pts || pts.length < 20) tried.push(urls[0]); return pts && pts.length >= 20 ? pts : null; };
-    for (const side of sides) {
-      let curves = []; for (const k of samples) { const p = await grab(side, k); if (p) curves.push(p); }
-      if (!curves.length && nSamples) { const p = await grab(side, ''); if (p) curves = [p]; }
-      if (!curves.length) continue; used = Math.max(used, curves.length);
-      const pts = curves.length === 1 ? curves[0] : GRID.map(f => [f, 20 * Math.log10(curves.reduce((a, c) => a + Math.pow(10, interp(c, f) / 20), 0) / curves.length)]);
-      addMeas(`${it.title}${it.variant ? ' (' + it.variant.replace(/^\((.*)\)$/, '$1') + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, sides.length > 1 ? side : 'both', { base, name: dbLabel() }); n++;
-    }
-    if (!n) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) { addMeas(it.title, pts, 'both', { base, name: dbLabel() }); n++; } }
-    status(n ? `Added ${n} measurement${n > 1 ? 's' : ''}: ${it.title}${used > 1 ? ' (average of ' + used + ' samples)' : ''}` : (/hangout.audio/.test(base) ? 'This site encrypts its measurement files (it is a members-only tool), so they cannot be imported directly. Export the curve from its page and use Import file… instead.' : `Could not download that measurement. Tried: ${tried[0] || ''}`)); update(true); if (S.tab === 'meas') renderTab();
+    status('Loading ' + it.title + '…'); const site = { base, dir, sides, nSamples, name: dbLabel() }, r = await squigFetchPhone(site, it);
+    r.curves.forEach(c => addMeas(c.name, c.pts, c.ch, { ...site, item: it }));
+    status(r.curves.length ? `Added ${r.curves.length} measurement${r.curves.length > 1 ? 's' : ''}: ${it.title}${r.used > 1 ? ' (average of ' + r.used + ' samples)' : ''}` : (/hangout\.audio/.test(base) ? 'This site encrypts its measurement files (it is a members-only tool), so they cannot be imported directly. Export the curve from its page and use Import file… instead.' : `Could not download that measurement. Tried: ${r.tried[0] || ''}`)); update(true); if (S.tab === 'meas') renderTab();
   }
   const curveUrls = name => [dir + 'targets/' + name + ' Target', dir + name + ' Target', dir + 'targets/' + name, dir + name].map(p => rel(p.split('/').map(encodeURIComponent).join('/') + '.txt'));
   async function loadTarget(name) {
@@ -290,10 +306,15 @@ function tabMeas(p) {
     sel.onchange = () => { m.ch = sel.value; update(true); }; b1.onclick = () => { m.on = !m.on; update(true); }; b2.onclick = () => { m.res = !m.res; update(true); }; b3.onclick = () => { S.meas.splice(i, 1); update(true); }; L.append(r);
   });
   if (!S.meas.length) L.innerHTML = '<p class="note">No curves yet. Use squig.link… to browse a site, or import an exported .txt.</p>';
+  if (S.meas.length) { // the EQ-applied result is a layer too, with its own eye
+    const rr = document.createElement('div'); rr.className = 'crow';
+    rr.innerHTML = `<i class="dot" style="background:var(--acc)"></i><span class="nm">Result with EQ (L+R average)</span><span class="ctl"><button class="ibtn sm ${S.showResult ? 'on' : ''}" title="Show / hide the result line (your curves with the EQ applied)">👁</button></span>`;
+    rr.querySelector('button').onclick = () => { S.showResult = !S.showResult; update(true); }; L.append(rr);
+  }
   { // the EQ itself is a layer too: same eye / remove controls as the measurements
     const nf = act().length, split = !S.ms && S.edit !== 'linked', er = document.createElement('div'); er.className = 'crow';
-    er.innerHTML = `<i class="dot" style="background:var(--acc)"></i><span class="nm">EQ curve — ${split ? 'L ' + S.L.length + ' · R ' + S.R.length + ' filters' : nf + ' filter' + (nf === 1 ? '' : 's')}</span><span class="ctl"><button class="ibtn sm ${S.showEQ ? 'on' : ''}" title="Show / hide the EQ curve">👁</button><button class="ibtn sm" title="Remove all filters (every channel)">✕</button></span>`;
-    const [eb, xb] = er.querySelectorAll('button'); eb.onclick = () => { S.showEQ = !S.showEQ; update(true); }; xb.onclick = clearEQ; L.append(er);
+    er.innerHTML = `<i class="dot" style="background:var(--acc)"></i><span class="nm">EQ curve — ${split ? 'L ' + S.L.length + ' · R ' + S.R.length + ' filters' : nf + ' filter' + (nf === 1 ? '' : 's')}</span><span class="ctl"><button class="ibtn sm ${eqEyeOn() ? 'on' : ''}" title="Show / hide the EQ filter curve">👁</button><button class="ibtn sm" title="Remove all filters (every channel)">✕</button></span>`;
+    const [eb, xb] = er.querySelectorAll('button'); eb.onclick = () => { const k = anyResOn() ? 'showEQover' : 'showEQ'; S[k] = !S[k]; update(true); }; xb.onclick = clearEQ; L.append(er);
   }
   const T = q('#tRow');
   if (S.target) {
@@ -462,11 +483,12 @@ async function exportDialog() {
 
 /* ================= settings window ================= */
 async function openSettings() {
-  const s = apoSt || {}, light = () => S.theme === 'light' ? 'light' : 'dark';
-  const swatches = () => Object.keys(ACCENTS).map(k => `<button class="sw ${S.accent === k ? 'on' : ''}" data-a="${k}" title="${ACCENTS[k].name}" style="background:${ACCENTS[k][light()][0]}"></button>`).join('');
+  const s = apoSt || {}, light = () => isLight() ? 'light' : 'dark';
+  const swatches = () => Object.keys(ACCENTS).map(k => `<button class="sw ${S.accent === k ? 'on' : ''}" data-a="${k}" title="${ACCENTS[k].name}" style="background:${ACCENTS[k][light()][0]}${k === 'system' ? ';color:' + (lumc(hex2rgb(ACCENTS[k][light()][0])) > 0.55 ? '#000' : '#fff') + ';font-size:13px;line-height:22px' : ''}">${k === 'system' ? '⊞' : ''}</button>`).join('');
   const html = `<div class="set">
    <h4>Appearance</h4>
-   <div class="srow"><label>Theme</label><div class="seg" id="stTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+   <div class="srow"><label>Theme</label><div class="seg" id="stTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></div></div>
+   <p class="note" style="margin:-2px 0 6px">System follows your Windows light/dark setting. The ⊞ colour below follows your Windows accent colour (Settings → Personalization → Colors).</p>
    <div class="srow"><label>Accent colour</label><div class="sws" id="stSw">${swatches()}</div></div>
    <div class="srow"><label>Interface size</label><select id="stZoom"><option value="0.85">85%</option><option value="1">100%</option><option value="1.15">115%</option><option value="1.3">130%</option><option value="1.5">150%</option></select></div>
    <div class="srow"><label>Curve thickness</label><input type="range" id="stLine" min="0.6" max="2" step="0.1"></div>

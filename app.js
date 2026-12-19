@@ -10,7 +10,7 @@ const S = {
   range: 20, theme: 'dark', tol: true, smooth: 12,
   tilt: { mode: 'full', amt: 0 }, contrast: 0, polarity: false, mono: false, xf: { on: false, preset: 'chumoy', fc: 700, feed: 6 },
   conv: { path: '', name: '', on: true, swap: false, resp: null },
-  meas: [], target: null, ttilt: 0, flat: false, normHz: 500, normMode: 'db', normDb: 40, xr: [20, 20000], showEQ: true, labels: true, tgtOn: true, site: null, bounds: null, matchOpt: { lo: 20, hi: 20000, n: 8, shelf: true, preserve: false, indep: false }, accent: 'white', zoom: 1, lineW: 1,
+  meas: [], target: null, ttilt: 0, flat: false, normHz: 500, normMode: 'db', normDb: 40, xr: [20, 20000], showEQ: true, showEQover: false, showResult: true, labels: true, tgtOn: true, site: null, bounds: null, matchOpt: { lo: 20, hi: 20000, n: 8, shelf: true, preserve: false, indep: false }, accent: 'white', zoom: 1, lineW: 1,
   cmp: { flat: false, match: true, weight: 'K', offset: 0 }, slot: 'A', slots: { A: null, B: null },
   preset: '', presetHash: '', inspect: -1, test: false, abx: null, tab: 'bands', mk: { a: null, b: null, arm: null }
 };
@@ -279,6 +279,9 @@ const xspan = () => Math.log10(S.xr[1] / S.xr[0]);
 const fx = f => PAD.l + Math.log10(f / S.xr[0]) / xspan() * (W - PAD.l - PAD.r);
 const xf = x => S.xr[0] * Math.pow(10, (x - PAD.l) / (W - PAD.l - PAD.r) * xspan());
 // centre of the y axis: the normalise level in dB mode, 0 otherwise (and 0 when compensated, since the target is subtracted)
+const boundsOk = () => { const b = S.bounds; if (!b || !b.src) return false; const srcs = [...new Set(S.meas.filter(m => m.on && m.src).map(m => m.src))]; return srcs.length ? srcs.includes(b.src) : (!S.site || S.site.base === b.src); };
+const anyResOn = () => S.showResult && S.meas.some(m => m.on && m.res);
+const eqEyeOn = () => anyResOn() ? S.showEQover : S.showEQ; // with a result on screen the EQ filter curve is an optional overlay
 const yc = () => (S.flat && S.target && S.tgtOn) ? 0 : (S.normMode === 'db' ? S.normDb : 60);
 const gy = g => PAD.t + (1 - (g - yc() + S.range) / (2 * S.range)) * (H - PAD.t - PAD.b);
 const yg = y => (1 - (y - PAD.t) / (H - PAD.t - PAD.b)) * 2 * S.range - S.range + yc();
@@ -342,7 +345,7 @@ function draw() {
   });
   ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, PAD.t, W - PAD.l - PAD.r, H - PAD.t - PAD.b); ctx.clip();
   const tgt = S.tgtOn ? tgtData() : null, base = S.flat && tgt ? tgt : null, disp = arr => base ? arr.map((v, i) => v - base[i]) : arr, zero = new Float64Array(NG);
-  if (S.bounds && S.tol) { // squig.link preference bounds: base DF curve + upper/lower offsets (minus the target when compensated)
+  if (boundsOk() && S.tol) { // squig.link preference bounds: base DF curve + upper/lower offsets (minus the target when compensated)
     const bo = memo('b|' + S.bounds.up[100].toFixed(2) + '|' + S.bounds.df[240].toFixed(2) + '|' + nKey(), () => normOffset([Float64Array.from(S.bounds.df, (v, i) => v + S.bounds.up[i]), Float64Array.from(S.bounds.df, (v, i) => v + S.bounds.lo[i])])), dn = S.bounds.df.map(v => v + bo), sub = base || zero; ctx.beginPath();
     GRID.forEach((f, i) => { const x = fx(f), y = gy(dn[i] + S.bounds.up[i] - sub[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     for (let i = NG - 1; i >= 0; i--) ctx.lineTo(fx(GRID[i]), gy(dn[i] + S.bounds.lo[i] - sub[i]));
@@ -361,11 +364,12 @@ function draw() {
   const selB = sb();
   if (selB && selB.on) { const c = sh(bandCurve(selB)), col = bc(S.sel); ctx.beginPath(); c.forEach((v, i) => { const x = fx(GRID[i]), y = gy(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.lineTo(fx(GRID[NG - 1]), gy(c0)); ctx.lineTo(fx(GRID[0]), gy(c0)); ctx.closePath(); ctx.fillStyle = col + '22'; ctx.fill(); line(c, col, 1.6); }
   if (!S.bypass) {
-    sets.forEach(st => {
-      const rs = []; st.members.forEach(m => { if (!m.on || !m.res) return; const e = eqFor(m.ch); if (!e.some(v => Math.abs(v) > 0.005)) return; const dd = visibleMeasData(m); rs.push(dd.map((v, i) => v + e[i])); });
+    const hp = new Map(); S.meas.forEach(m => { if (m.on) { const k = hpKey(m); if (!hp.has(k)) hp.set(k, []); hp.get(k).push(m); } });
+    if (S.showResult) [...hp.values()].forEach(ms => {
+      const rs = []; ms.forEach(m => { if (!m.res) return; const e = eqFor(m.ch); if (!e.some(v => Math.abs(v) > 0.005)) return; const dd = visibleMeasData(m); rs.push(dd.map((v, i) => v + e[i])); });
       if (!rs.length) return; line(disp(ampAvg(rs)), css('--acc'), 3 * (S.lineW || 1), anyRes ? [9, 5] : null); anyRes = true;
     });
-    if (S.showEQ && hasEQ) { if (anyRes) line(sh(eqAll), css('--grn'), 1.4); else line(sh(eqAll), css('--acc'), 3); }
+    if (hasEQ && (anyRes ? S.showEQover : S.showEQ)) { if (anyRes) line(sh(eqAll), css('--grn'), 1.4); else line(sh(eqAll), css('--acc'), 3); }
   }
   ctx.restore();
   act().forEach((b, i) => {
@@ -378,9 +382,9 @@ function draw() {
   if (marq) { ctx.fillStyle = '#ffffff14'; ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 1; const x = Math.min(marq.x0, marq.x1), y = Math.min(marq.y0, marq.y1); ctx.fillRect(x, y, Math.abs(marq.x1 - marq.x0), Math.abs(marq.y1 - marq.y0)); ctx.strokeRect(x + .5, y + .5, Math.abs(marq.x1 - marq.x0), Math.abs(marq.y1 - marq.y0)); }
   // curve labels in the bottom-left, like squig.link
   if (S.labels) {
-    const items = []; if (new Set(S.meas.filter(m => m.on).map(m => m.src || 'unknown')).size > 1) items.push(['⚠ Curves from different rigs are shown together', '#e0716c', true]); if (S.bounds && S.tol) items.push(['Preference bounds', mut, true]); if (S.target) items.push([S.target.name + ' Target' + (S.flat ? ' (compensated)' : ''), mut, S.tgtOn]);
+    const items = []; if (new Set(S.meas.filter(m => m.on).map(m => m.src || 'unknown')).size > 1) items.push(['⚠ Curves from different rigs are shown together', '#e0716c', true]); if (boundsOk() && S.tol) items.push(['Preference bounds', mut, true]); if (S.target) items.push([S.target.name + ' Target' + (S.flat ? ' (compensated)' : ''), mut, S.tgtOn]);
     measSets().forEach(st => items.push([st.label, st.color, st.members.some(m => m.on)]));
-    const nb = act().filter(b => b.on).length, anyR = anyRes; if (anyR) items.push(['Result with EQ' + (S.flat && S.target ? ' (compensated)' : ''), css('--acc'), true]); if (nb && S.showEQ && hasEQ) items.push([`EQ curve — ${!S.ms && S.edit !== 'linked' ? 'L ' + S.L.filter(b => b.on).length + ' · R ' + S.R.filter(b => b.on).length + ' filters' : nb + ' filter' + (nb > 1 ? 's' : '')}`, anyR ? css('--grn') : css('--acc'), true]);
+    const nb = act().filter(b => b.on).length, anyR = anyRes; if (anyR) items.push(['Result with EQ' + (S.flat && S.target ? ' (compensated)' : ''), css('--acc'), true]); if (nb && hasEQ && (anyRes ? S.showEQover : S.showEQ)) items.push([`EQ curve — ${!S.ms && S.edit !== 'linked' ? 'L ' + S.L.filter(b => b.on).length + ' · R ' + S.R.filter(b => b.on).length + ' filters' : nb + ' filter' + (nb > 1 ? 's' : '')}`, anyR ? css('--grn') : css('--acc'), true]);
     ctx.font = 'bold 14px Segoe UI'; ctx.textAlign = 'left'; const maxW = (W - PAD.l - PAD.r) * 0.6;
     items.forEach((it, i) => { let t = it[0]; while (ctx.measureText(t).width > maxW && t.length > 8) t = t.slice(0, -2); if (t !== it[0]) t += '…'; ctx.globalAlpha = it[2] ? 0.95 : 0.35; ctx.fillStyle = it[1] === mut || it[1] === css('--acc') || it[1] === css('--grn') || it[1] === '#e0716c' ? it[1] : tc(it[1]); ctx.fillText(t, PAD.l + 12, H - PAD.b - 10 - (items.length - 1 - i) * 19); });
     ctx.globalAlpha = 1;
@@ -438,21 +442,32 @@ function addBand() {
 const presets = () => { try { return JSON.parse(localStorage['sculpt.presets'] || '{}'); } catch { return {}; } };
 // a preset remembers which headphone(s) it was fitted for, so it isn't silently applied to a different one
 const hpNow = () => { const vis = S.meas.filter(m => m.on); return { names: [...new Set(vis.map(baseName))], src: [...new Set(vis.map(m => m.srcName || m.src).filter(Boolean))] }; };
-const presetData = () => { const h = hpNow(); return { ...snapObj(), vol: undefined, for: h.names.length ? h : null }; };
+const shortName = n => n.length > 28 ? n.slice(0, 27) + '…' : n;
+const hpCurves = () => { const seen = new Set(), out = []; S.meas.filter(m => m.on && m.item && m.src).forEach(m => { const k = m.src + '|' + m.item.file; if (seen.has(k)) return; seen.add(k); out.push({ site: { base: m.src, name: m.srcName, dir: m.site && m.site.dir, sides: m.site && m.site.sides, nSamples: m.site && m.site.nSamples }, item: m.item }); }); return out; };
+const presetData = () => { const h = hpNow(); return { ...snapObj(), vol: undefined, for: h.names.length ? { ...h, curves: hpCurves() } : null }; };
 function presetMismatch(p) { if (!p || !p.for || !p.for.names || !p.for.names.length) return null; const now = hpNow(); if (!now.names.length) return null; return now.names.some(n => p.for.names.includes(n)) ? null : { made: p.for.names, now: now.names }; }
 const hashNow = () => JSON.stringify(PSNAP.map(k => S[k]));
 function fillPresets() { const s = $('#presetSel'), all = presets(); s.length = 1; Object.keys(all).forEach(k => s.add(new Option(k + (all[k].for && all[k].for.names.length ? ' \u2014 ' + all[k].for.names[0].slice(0, 28) : ''), k))); s.value = S.preset || ''; }
 function applyPreset(p) { pushHist(); PSNAP.forEach(k => { if (p[k] !== undefined) S[k] = clone(p[k]); }); if (!S.ms) S.edit = sameBands(S.L, S.R) ? 'linked' : 'L'; else S.edit = 'M'; selectOnly(-1); update(true); }
 $('#presetSel').onchange = async e => {
-  const k = e.target.value, p = presets()[k], prev = S.preset;
+  const all = presets(), k = e.target.value, p = all[k], prev = S.preset, store = () => { localStorage['sculpt.presets'] = JSON.stringify(all); };
   if (!k) { // "(No Preset)" means no EQ: clear it (undoable)
     applyPreset({ L: [], R: [], M: [], S: [], tilt: { mode: 'full', amt: 0 }, contrast: 0, ms: false, xf: { ...S.xf, on: false } }); S.edit = 'linked'; S.preset = ''; S.presetHash = ''; update(true); toast('EQ cleared. Press Ctrl+Z to bring it back'); return;
   }
-  const mm = presetMismatch(p);
-  if (mm) {
-    const ok = await modal({ title: 'Different headphone', html: `<p><b>${esc(k)}</b> was made for <b>${esc(mm.made.join(', '))}</b>, but you have <b>${esc(mm.now.join(', '))}</b> loaded.</p><p>An EQ fitted to one headphone usually doesn't suit another, so it may be wrong here.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Apply anyway', primary: true, value: true }] });
-    if (!ok) { e.target.value = prev || ''; return; }
+  const loaded = S.meas.some(m => m.on), cur = p && p.for && p.for.curves && p.for.curves.length ? p.for.curves : null; let doLoad = false;
+  if (p && !p.for && !p.generic && loaded) { // saved before presets recorded their headphone
+    const now = hpNow(), r = await modal({ title: 'Which headphone is this preset for?', html: `<p><b>${esc(k)}</b> was saved before presets recorded their headphone, so I can't tell whether it suits <b>${esc(now.names.join(', '))}</b>. An EQ fitted to one headphone usually doesn't suit another.</p><p>Tell me once and I'll remember.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Apply once', value: 'once' }, { label: 'Works with any headphone', value: 'any' }, { label: "It's for " + shortName(now.names[0]), primary: true, value: 'this' }] });
+    if (!r) { e.target.value = prev || ''; return; }
+    if (r === 'this') { p.for = hpNow(); store(); fillPresets(); } else if (r === 'any') { p.generic = true; store(); }
+  } else {
+    const mm = presetMismatch(p);
+    if (mm) {
+      const buttons = [{ label: 'Cancel', value: false }, { label: 'Apply anyway', value: 'apply' }]; if (cur) buttons.push({ label: 'Load ' + shortName(mm.made[0]) + ' and apply', primary: true, value: 'load' });
+      const r = await modal({ title: 'Different headphone', html: `<p><b>${esc(k)}</b> was made for <b>${esc(mm.made.join(', '))}</b>, but you have <b>${esc(mm.now.join(', '))}</b> loaded.</p><p>An EQ fitted to one headphone usually doesn't suit another, so it may be wrong here.${cur ? ' I can load ' + esc(mm.made[0]) + ' first.' : ''}</p>`, buttons });
+      if (!r) { e.target.value = prev || ''; return; } doLoad = r === 'load';
+    } else if (cur && !loaded) doLoad = true; // the preset brings its headphone with it
   }
+  if (doLoad && !(await loadPresetHeadphone(p))) toast('Could not download that headphone, so I applied the EQ without it');
   S.preset = k; if (p) { applyPreset(p); S.presetHash = hashNow(); update(false); }
 };
 $('#presetUpdate').onclick = () => { if (!S.preset) return toast('Pick a preset first, or use Save New'); const p = presets(); p[S.preset] = presetData(); localStorage['sculpt.presets'] = JSON.stringify(p); S.presetHash = hashNow(); update(false); toast('Preset updated'); };
@@ -507,7 +522,7 @@ $('#muteBtn').onclick = () => { S.mute = !S.mute; update(false); };
 $('#bypassBtn').onclick = () => { S.bypass = !S.bypass; update(false); };
 // squig.link's "Y-axis scale" button: cycles the total dB shown (default 40 dB)
 $('#yScale').onclick = () => { const spans = [20, 30, 40, 50], i = spans.indexOf(S.range * 2); S.range = spans[(i + 1) % spans.length] / 2; update(false); };
-$('#tolBtn').onclick = () => { if (S.bounds) { S.tol = !S.tol; update(false); } else loadBounds(); };
+$('#tolBtn').onclick = () => { if (boundsOk()) { S.tol = !S.tol; update(false); } else loadBounds(); };
 $('#smoothSel').onchange = e => { S.smooth = +e.target.value; update(false); };
 // normalise like squig.link: "dB" levels every curve to the same average, "Hz" matches them at one frequency
 ['db', 'hz'].forEach(k => {
@@ -531,8 +546,11 @@ $('#shot').onclick = async () => {
     const blob = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Graph copied to the clipboard'); } catch (e) { toast('Could not copy the graph'); }
 };
 $('#gSquig').onclick = () => squigOpen(); $('#gImport').onclick = () => importMeasFile();
-$('#themeBtn').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); update(false); };
-function applyTheme() { document.body.classList.toggle('light', S.theme === 'light'); $('#themeBtn').textContent = S.theme === 'light' ? '☀' : '☾'; const c = S.theme === 'light' ? ['#f1f1f2', '#1b1b1d'] : ['#0e0e10', '#c9c9cd']; api.overlay({ color: c[0], symbol: c[1] }); applyAppearance(); }
+// theme: "dark", "light" or "system" (follows the Windows light/dark setting live)
+const isLight = () => S.theme === 'light' || (S.theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches);
+$('#themeBtn').onclick = () => { S.theme = isLight() ? 'dark' : 'light'; applyTheme(); update(false); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'system') { applyTheme(); update(false); } });
+function applyTheme() { const lt = isLight(); document.body.classList.toggle('light', lt); $('#themeBtn').textContent = lt ? '☀' : '☾'; const c = lt ? ['#f1f1f2', '#1b1b1d'] : ['#0e0e10', '#c9c9cd']; api.overlay({ color: c[0], symbol: c[1] }); applyAppearance(); }
 const ACCENTS = {
   white: { name: 'White', dark: ['#f2f2f3', '#26262a', '#0e0e10'], light: ['#1b1b1d', '#e9e9eb', '#ffffff'] },
   blue: { name: 'Blue', dark: ['#6ea8ff', '#1c2a44', '#06101f'], light: ['#2563eb', '#dbe7ff', '#ffffff'] },
@@ -540,8 +558,18 @@ const ACCENTS = {
   amber: { name: 'Amber', dark: ['#f0b450', '#3a2d14', '#1a1204'], light: ['#b45309', '#fdebc8', '#ffffff'] },
   rose: { name: 'Rose', dark: ['#ff8fb1', '#3a1c27', '#1f0a12'], light: ['#be185d', '#fbd9e6', '#ffffff'] }
 };
+// the Windows accent colour (Settings > Personalization > Colors), made readable on both themes
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), rgb2hex = c => '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lumc = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+function sysAccentVals(light) {
+  let c = hex2rgb(S.sysAccent || '#0078d4'); if (!light && lumc(c) < 0.45) c = mixc(c, [255, 255, 255], 0.35); if (light && lumc(c) > 0.75) c = mixc(c, [0, 0, 0], 0.3);
+  return [rgb2hex(c), rgb2hex(mixc(light ? [255, 255, 255] : [21, 21, 23], c, light ? 0.16 : 0.24)), lumc(c) > 0.6 ? '#0e0e10' : '#ffffff'];
+}
+ACCENTS.system = { name: 'Windows accent colour', get dark() { return sysAccentVals(false); }, get light() { return sysAccentVals(true); } };
+api.systemAccent().then(c => { S.sysAccent = c; if (S.accent === 'system') applyAppearance(); });
+api.onAccent(c => { S.sysAccent = c; if (S.accent === 'system') applyAppearance(); });
 function applyAppearance() {
-  const v = (ACCENTS[S.accent] || ACCENTS.white)[S.theme === 'light' ? 'light' : 'dark'], st = document.body.style;
+  const v = (ACCENTS[S.accent] || ACCENTS.white)[isLight() ? 'light' : 'dark'], st = document.body.style;
   if (!S.accent || S.accent === 'white') ['--acc', '--accbg', '--onacc'].forEach(k => st.removeProperty(k)); else { st.setProperty('--acc', v[0]); st.setProperty('--accbg', v[1]); st.setProperty('--onacc', v[2]); }
   api.setZoom(S.zoom || 1); if (typeof draw === 'function' && W) draw();
 }
@@ -563,7 +591,7 @@ function update(full = true) {
   renderList(); renderSeg(); updatePopup(); draw();
   document.body.classList.toggle('locked', S.lockEdit);
   $('#lockBtn').classList.toggle('on', S.lockEdit); $('#lockBtn').textContent = S.lockEdit ? '🔒' : '🔓';
-  $('#tolBtn').classList.toggle('on', S.tol && !!S.bounds); $('#yScale').textContent = 'Y-axis scale: ' + Math.round(S.range * 2) + 'dB'; $('#smoothSel').value = S.smooth;
+  $('#tolBtn').classList.toggle('on', S.tol && boundsOk()); $('#tolBtn').classList.toggle('dim', !boundsOk() && !!S.site && !S.site.bounds); $('#yScale').textContent = 'Y-axis scale: ' + Math.round(S.range * 2) + 'dB'; $('#smoothSel').value = S.smooth;
    $('#lblBtn').classList.toggle('on', S.labels); $('#flatBtn').classList.toggle('on', S.flat && !!S.target); $('#flatBtn').disabled = !S.target;
   $('#nzDb').classList.toggle('on', S.normMode === 'db'); $('#nzHz').classList.toggle('on', S.normMode !== 'db'); if (document.activeElement !== $('#normDb')) $('#normDb').value = S.normDb; if (document.activeElement !== $('#normHz')) $('#normHz').value = S.normHz;
   Object.keys(ZOOMS).forEach(id => $('#' + id).classList.toggle('on', S.xr[0] === ZOOMS[id][0] && S.xr[1] === ZOOMS[id][1]));
@@ -579,18 +607,18 @@ function update(full = true) {
   paintStatus(); api.trayState({ bypass: S.bypass, mute: S.mute }); scheduleWrite();
   clearTimeout(saveT); saveT = setTimeout(persist, 400);
 }
-const PERSIST = ['L', 'R', 'M', 'S', 'edit', 'ms', 'trim', 'vol', 'autoPre', 'ahrExport', 'ctl', 'range', 'theme', 'tol', 'smooth', 'tilt', 'contrast', 'polarity', 'mono', 'xf', 'mute', 'bypass', 'matchOpt', 'ttilt', 'flat', 'normHz', 'normMode', 'normDb', 'xr', 'showEQ', 'labels', 'tgtOn', 'site', 'accent', 'zoom', 'lineW', 'cmp', 'preset', 'presetHash', 'tab'];
+const PERSIST = ['L', 'R', 'M', 'S', 'edit', 'ms', 'trim', 'vol', 'autoPre', 'ahrExport', 'ctl', 'range', 'theme', 'tol', 'smooth', 'tilt', 'contrast', 'polarity', 'mono', 'xf', 'mute', 'bypass', 'matchOpt', 'ttilt', 'flat', 'normHz', 'normMode', 'normDb', 'xr', 'showEQ', 'showEQover', 'showResult', 'labels', 'tgtOn', 'site', 'accent', 'zoom', 'lineW', 'cmp', 'preset', 'presetHash', 'tab'];
 function persist() {
   try {
     const o = {}; PERSIST.forEach(k => o[k] = S[k]);
     o.meas = S.meas.map(m => ({ ...m, data: Array.from(m.data, v => +v.toFixed(2)) })); o.target = S.target ? { off: S.target.off || 0, name: S.target.name, data: Array.from(S.target.data, v => +v.toFixed(2)) } : null;
-    o.nz2 = 1; o.ui2 = 1; o.bounds = S.bounds ? { up: Array.from(S.bounds.up, v => +v.toFixed(2)), lo: Array.from(S.bounds.lo, v => +v.toFixed(2)), df: Array.from(S.bounds.df, v => +v.toFixed(2)) } : null; o.conv = { path: S.conv.path, name: S.conv.name, on: S.conv.on, swap: S.conv.swap };
+    o.nz2 = 1; o.ui2 = 1; o.bounds = S.bounds ? { up: Array.from(S.bounds.up, v => +v.toFixed(2)), lo: Array.from(S.bounds.lo, v => +v.toFixed(2)), df: Array.from(S.bounds.df, v => +v.toFixed(2)), src: S.bounds.src } : null; o.conv = { path: S.conv.path, name: S.conv.name, on: S.conv.on, swap: S.conv.swap };
     localStorage['sculpt.state'] = JSON.stringify(o);
   } catch {}
 }
 function restore() {
   let o = null; try { o = JSON.parse(localStorage['sculpt.state']); } catch {}
-  if (o) { PERSIST.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); S.meas = (o.meas || []).map(m => ({ ...m, data: Float64Array.from(m.data) })); S.meas.forEach((m, i) => { if (!MCOLORS.includes(m.color)) m.color = MCOLORS[i % MCOLORS.length]; }); /* old grey curves get real colours back */ S.target = o.target ? { off: o.target.off || 0, name: o.target.name, data: Float64Array.from(o.target.data) } : null; if (!o.ui2) { S.matchOpt.indep = false; if (!S.ms && sameBands(S.L, S.R)) S.edit = 'linked'; } /* linked editing is the default */ if (!o.nz2) { S.normMode = 'db'; S.normDb = 40; S.normHz = 500; } /* one-time reset to squig.link's defaults */ if (o.bounds) S.bounds = { up: Float64Array.from(o.bounds.up), lo: Float64Array.from(o.bounds.lo), df: Float64Array.from(o.bounds.df) }; if (o.conv) Object.assign(S.conv, o.conv); }
+  if (o) { PERSIST.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); S.meas = (o.meas || []).map(m => ({ ...m, data: Float64Array.from(m.data) })); S.meas.forEach((m, i) => { if (!MCOLORS.includes(m.color)) m.color = MCOLORS[i % MCOLORS.length]; }); /* old grey curves get real colours back */ S.target = o.target ? { off: o.target.off || 0, name: o.target.name, data: Float64Array.from(o.target.data) } : null; if (!o.ui2) { S.matchOpt.indep = false; if (!S.ms && sameBands(S.L, S.R)) S.edit = 'linked'; } /* linked editing is the default */ if (!o.nz2) { S.normMode = 'db'; S.normDb = 40; S.normHz = 500; } /* one-time reset to squig.link's defaults */ if (o.bounds) S.bounds = { up: Float64Array.from(o.bounds.up), lo: Float64Array.from(o.bounds.lo), df: Float64Array.from(o.bounds.df), src: o.bounds.src }; if (o.conv) Object.assign(S.conv, o.conv); }
   else { S.L = [defaultBand(60), defaultBand(1000), defaultBand(8000)]; S.R = clone(S.L); }
   if (S.tab === undefined) S.tab = 'bands';
 }

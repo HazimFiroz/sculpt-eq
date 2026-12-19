@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('apo', {
   onTray: cb => ipcRenderer.on('tray:cmd', (_e, c) => cb(c)),
   trayState: s => ipcRenderer.send('tray:state', s),
   version: () => ipcRenderer.invoke('app:version'),
+  systemAccent: () => ipcRenderer.invoke('sys:accent'),
+  onAccent: cb => ipcRenderer.on('sys:accent', (_e, c) => cb(c)),
   setZoom: f => webFrame.setZoomFactor(f),
   overlay: c => ipcRenderer.invoke('ui:overlay', c)
 });

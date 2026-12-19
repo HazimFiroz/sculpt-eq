@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, net, systemPreferences } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -46,6 +46,9 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.whenReady().then(() => {
   ipcMain.handle('apo:status', () => status());
   ipcMain.handle('app:version', () => app.getVersion());
+  const accentHex = () => { try { return '#' + String(systemPreferences.getAccentColor()).slice(0, 6); } catch { return '#0078d4'; } };
+  ipcMain.handle('sys:accent', () => accentHex());
+  try { systemPreferences.on('accent-color-changed', (_e, c) => { if (mainWin) mainWin.webContents.send('sys:accent', '#' + String(c).slice(0, 6)); }); } catch {}
   ipcMain.handle('apo:write', (_e, text) => {
     const st = status();
     try { fs.writeFileSync(st.file, text, 'utf8'); return { ok: true, file: st.file }; }
