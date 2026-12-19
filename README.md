@@ -63,3 +63,7 @@ Click the status chip at the top. If it says "Not connected", confirm and the ap
 | `dsp.js` | Filter maths, loudness normalization, Auto-EQ fitting |
 | `app.js` | State, graph, band editing, Equalizer APO config output |
 | `panels.js` | Curves, Tone, Tone Gen and Chain tabs, squig.link browser, blind test, export |
+
+## License
+
+MIT. See [LICENSE](LICENSE). You can use, modify and share this freely, as long as the copyright notice stays with it.
