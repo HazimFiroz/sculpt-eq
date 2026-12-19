@@ -1,0 +1,41 @@
+{
+  "name": "sculpt-eq",
+  "version": "0.1.0",
+  "description": "Parametric EQ front-end for Equalizer APO with squig.link measurement import and auto-match",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "author": "Sculpt EQ",
+  "build": {
+    "appId": "com.sculpt.eq",
+    "productName": "Sculpt EQ",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "*.js",
+      "*.html",
+      "*.css",
+      "tray.png",
+      "package.json",
+      "!node_modules/electron*/**"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

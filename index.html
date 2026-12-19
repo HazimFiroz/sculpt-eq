@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:">
+<title>Sculpt EQ</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><svg width="26" height="22" viewBox="0 0 26 22"><path d="M1 12 C6 2 9 2 13 11 C17 20 20 20 25 8" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round"/></svg><span>SCULPT EQ</span></div>
+    <button class="chip" id="apoChip" title="Equalizer APO connection"><i class="led" id="apoLed"></i><span id="apoText">Checking…</span></button>
+    <div class="pill">
+      <select id="presetSel"><option value="">(No Preset)</option></select>
+      <i class="dirty" id="dirty" title="Unsaved changes"></i>
+      <button id="presetUpdate" class="plain">Update</button>
+      <button id="presetSave" class="plain">Save New</button>
+    </div>
+    <div class="pre" title="Output gain applied before the EQ. Drag to set your own; Auto lowers it by the peak boost so the EQ can't clip.">
+      <span class="gl">PREAMP</span><input type="range" id="preSl" min="-30" max="12" step="0.1" value="0"><span class="fld"><input class="num" id="preN"><span class="u">dB</span></span>
+      <button class="btn" id="autoBtn" title="Auto: set the preamp from the EQ's peak boost">Auto</button>
+    </div>
+    <span class="badge" id="inspectBadge">INSPECT</span>
+    <span class="grow drag"></span>
+    <button class="ibtn" id="themeBtn" title="Toggle theme">☾</button>
+    <button class="ibtn" id="settingsBtn" title="Settings">⚙</button>
+    <span class="winspace"></span>
+  </header>
+
+  <div class="mid">
+    <section class="graph" id="graph">
+      <div class="gbar" id="gbar">
+        <button class="btn pri" id="gSquig" title="Browse a squig.link database">+ squig.link</button>
+        <button class="btn" id="gImport" title="Import a measurement file">Import…</button>
+        <span class="sep"></span>
+        <button class="btn" id="yScale" title="Vertical scale: the total number of dB shown. Click to cycle 20 / 30 / 40 / 50 dB (Ctrl+wheel also works).">Y-axis scale: 40dB</button>
+        <span class="sep"></span>
+        <div class="nzg"><span class="gl">NORMALIZE</span>
+          <div class="nz" id="nzDb" title="Match every headphone to the same loudness in phon (the ISO 226 method squig.link uses). The y axis is centred on this level."><button class="m">dB</button><div class="spin"><input type="text" id="normDb"><span class="ar"><button data-d="1">▲</button><button data-d="-1">▼</button></span></div></div>
+          <div class="nz" id="nzHz" title="Put every headphone at 60 dB at this frequency (squig.link style)"><button class="m">Hz</button><div class="spin"><input type="text" id="normHz"><span class="ar"><button data-d="1">▲</button><button data-d="-1">▼</button></span></div></div></div>
+        <label class="gl">SMOOTH <select id="smoothSel" title="Measurement smoothing"><option value="0">Raw</option><option value="24">1/24 oct</option><option value="12">1/12 oct</option><option value="6">1/6 oct</option><option value="3">1/3 oct</option></select></label>
+        <span class="sep"></span>
+        <label class="gl">ZOOM</label><button class="btn" id="zBass">Bass</button><button class="btn" id="zMids">Mids</button><button class="btn" id="zTreble">Treble</button>
+        <span class="grow"></span>
+        <button class="btn" id="flatBtn" title="Compensate: flatten the target and show measurements relative to it">Compensate</button>
+        <button class="btn" id="lblBtn" title="Show / hide curve labels">Label</button>
+        <button class="btn" id="recolor" title="Shuffle measurement colours">Recolor</button>
+        <button class="btn" id="shot" title="Copy the graph as an image">Screenshot</button>
+        <button class="btn" id="tolBtn" title="Show the site's preference bounds (around the base diffuse-field curve, not the target). Needs a squig.link site that publishes them.">Pref. bounds</button>
+      </div>
+      <div class="gcv" id="gcv"><canvas id="cv"></canvas><div class="readout" id="readout"></div><div class="popup" id="popup"></div></div>
+      <div class="tgtstrip" id="tgtStrip"></div>
+    </section>
+    <aside class="bands">
+      <nav class="tabs" id="tabs">
+        <button data-t="bands" class="on">Bands</button><button data-t="tone">Tone</button><button data-t="meas">Curves</button><button data-t="gen">Tone Gen</button><button data-t="chain">Chain</button>
+      </nav>
+      <div id="bandsView" class="view">
+        <div class="bhead">
+          <span class="bcount" id="bcount">0 BANDS</span>
+          <span class="grow"></span>
+          <button class="pillbtn" id="addBand">+ add</button>
+          <button class="ibtn sm" id="sortBands" title="Sort by frequency">⇅</button>
+        </div>
+        <div class="bio">
+          <button id="importCfg" title="Load filters from a text file (Equalizer APO, squig.link, AutoEQ, Peace)">⭳ Import filters…</button>
+          <button id="exportCfg" title="Save or copy your EQ for Equalizer APO, Wavelet, JamesDSP and others">⭱ Export EQ…</button>
+        </div>
+        <div class="blist" id="blist"></div>
+      </div>
+      <div id="tabpane" class="view tabpane" style="display:none"></div>
+    </aside>
+  </div>
+
+  <footer class="dock">
+    <div class="grp"><label>EDIT</label>
+      <div class="row">
+        <div class="seg" id="chSeg"></div>
+        <button class="btn" id="msBtn" title="Mid/Side EQ">M/S</button>
+      </div>
+      <div class="row">
+        <button class="ibtn sm" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+        <button class="ibtn sm" id="redoBtn" title="Redo (Ctrl+Y)">↷</button>
+        <button class="ibtn sm" id="clearBtn" title="Delete all bands">🗑</button>
+        <button class="ibtn sm" id="lockBtn" title="Lock editing">🔓</button>
+      </div>
+    </div>
+    <div class="grp wide"><label>COMPARE</label>
+      <div class="row">
+        <div class="seg" id="abSeg"><button data-s="A" class="on">A</button><button data-s="B">B</button></div>
+        <select id="cmpFlat"><option value="slot">B = my preset</option><option value="flat">B = Flat (Reference)</option></select>
+        <button class="btn" id="abCopy" title="Copy current slot into the other one">Copy →</button>
+        <button class="btn" id="abxBtn" title="Blind test: can you actually hear your EQ? Loudness-matched, with a hidden random X.">Blind test…</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="cmpMatch" title="Match loudness of B to A">MATCH</button>
+        <select id="cmpWeight" title="Loudness weighting"><option value="K">K-weighted</option><option value="A">A-weighted</option><option value="none">Unweighted</option></select>
+        <span class="mono" id="cmpGain">—</span>
+        <label class="inl">offset <input type="number" id="cmpOff" step="0.1" value="0"> dB</label>
+      </div>
+    </div>
+    <div class="grp levels"><label>LEVELS</label>
+      <div class="row">
+        <span class="vl">VOLUME</span><input type="range" id="vol" min="-30" max="0" step="0.5" value="0"><span class="vv" id="volV">0.0 dB</span>
+      </div>
+    </div>
+    <div class="grp end">
+      <button class="big" id="muteBtn">MUTE</button>
+      <button class="big" id="bypassBtn">BYPASS</button>
+    </div>
+  </footer>
+  <div class="statusbar"><span id="stLeft">…</span><span class="grow"></span><span id="stRight"></span></div>
+</div>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+<script src="dsp.js"></script>
+<script src="app.js"></script>
+<script src="panels.js"></script>
+</body>
+</html>
