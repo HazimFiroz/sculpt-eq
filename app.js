@@ -448,7 +448,7 @@ const presetData = () => { const h = hpNow(); return { ...snapObj(), vol: undefi
 function presetMismatch(p) { if (!p || !p.for || !p.for.names || !p.for.names.length) return null; const now = hpNow(); if (!now.names.length) return null; return now.names.some(n => p.for.names.includes(n)) ? null : { made: p.for.names, now: now.names }; }
 const hashNow = () => JSON.stringify(PSNAP.map(k => S[k]));
 function fillPresets() { const s = $('#presetSel'), all = presets(); s.length = 1; Object.keys(all).forEach(k => s.add(new Option(k + (all[k].for && all[k].for.names.length ? ' \u2014 ' + all[k].for.names[0].slice(0, 28) : ''), k))); s.value = S.preset || ''; }
-function applyPreset(p) { pushHist(); PSNAP.forEach(k => { if (p[k] !== undefined) S[k] = clone(p[k]); }); if (!S.ms) S.edit = sameBands(S.L, S.R) ? 'linked' : 'L'; else S.edit = 'M'; selectOnly(-1); update(true); }
+function applyPreset(p) { pushHist(); PSNAP.forEach(k => { if (p[k] !== undefined) S[k] = clone(p[k]); }); if (!S.ms) { const split = !sameBands(S.L, S.R); if (split) S.R = clone(S.L); S.edit = 'linked'; if (split) toast('Left and right had different EQs, so the left one is used for both. Ctrl+Z undoes it.'); } else S.edit = 'M'; selectOnly(-1); update(true); }
 $('#presetSel').onchange = async e => {
   const all = presets(), k = e.target.value, p = all[k], prev = S.preset, store = () => { localStorage['sculpt.presets'] = JSON.stringify(all); };
   if (!k) { // "(No Preset)" means no EQ: clear it (undoable)
@@ -477,7 +477,7 @@ $('#presetSave').onclick = async () => {
 };
 $('#importCfg').onclick = async () => {
   const f = await api.openFile('Import filters (Equalizer APO / squig.link / AutoEQ text)'); if (!f) return; const r = parseConfig(f.text); if (!r.L.length && !r.R.length) return toast('No filters found');
-  pushHist(); S.ms = false; S.L = r.L; S.R = r.R; S.edit = r.split ? 'L' : 'linked'; if (r.pre != null && !S.autoPre) S.trim = r.pre; selectOnly(-1); update(true); toast(`Imported ${r.L.length} filters${r.split ? ' (left/right)' : ''}`);
+  pushHist(); S.ms = false; S.L = r.L; S.R = r.split && !sameBands(r.L, r.R) ? clone(r.L) : r.R; S.edit = 'linked'; if (r.pre != null && !S.autoPre) S.trim = r.pre; selectOnly(-1); update(true); toast(`Imported ${r.L.length} filters${r.split && !sameBands(r.L, r.R) ? '. The file had separate left and right EQs, so the left one is used for both (Ctrl+Z undoes it)' : ''}`);
 };
 $('#exportCfg').onclick = async () => { if (await api.saveFile('sculpt-eq-preset.txt', buildConfig(false))) toast('Exported (tilt and contrast are written as normal filters)'); };
 $('#sortBands').onclick = () => { pushHist(); act().sort((a, b) => a.f - b.f); selectOnly(-1); changed(); };
@@ -494,7 +494,7 @@ function renderSeg() {
   const seg = $('#chSeg'); const items = S.ms ? [['M', 'Mid'], ['S', 'Side']] : [['L', 'L'], ['linked', 'Linked'], ['R', 'R']];
   seg.innerHTML = items.map(([m, t]) => `<button data-m="${m}" class="${S.edit === m ? 'on' : ''}">${t}</button>`).join('');
   seg.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const m = b.dataset.m; if (m === 'linked' && !sameBands(S.L, S.R)) { toast('Linked: right channel now follows left'); S.R = clone(S.L); } S.edit = m; selectOnly(-1); update(true);
+    const m = b.dataset.m; if (m === 'linked' && !sameBands(S.L, S.R)) { pushHist(); toast('Linked: the right channel now follows the left. Ctrl+Z undoes it.'); S.R = clone(S.L); } S.edit = m; selectOnly(-1); update(true);
   });
   $('#msBtn').classList.toggle('on', S.ms);
 }
@@ -612,13 +612,13 @@ function persist() {
   try {
     const o = {}; PERSIST.forEach(k => o[k] = S[k]);
     o.meas = S.meas.map(m => ({ ...m, data: Array.from(m.data, v => +v.toFixed(2)) })); o.target = S.target ? { off: S.target.off || 0, name: S.target.name, data: Array.from(S.target.data, v => +v.toFixed(2)) } : null;
-    o.nz2 = 1; o.ui2 = 1; o.bounds = S.bounds ? { up: Array.from(S.bounds.up, v => +v.toFixed(2)), lo: Array.from(S.bounds.lo, v => +v.toFixed(2)), df: Array.from(S.bounds.df, v => +v.toFixed(2)), src: S.bounds.src } : null; o.conv = { path: S.conv.path, name: S.conv.name, on: S.conv.on, swap: S.conv.swap };
+    o.nz2 = 1; o.ui2 = 1; o.ui4 = 1; o.bounds = S.bounds ? { up: Array.from(S.bounds.up, v => +v.toFixed(2)), lo: Array.from(S.bounds.lo, v => +v.toFixed(2)), df: Array.from(S.bounds.df, v => +v.toFixed(2)), src: S.bounds.src } : null; o.conv = { path: S.conv.path, name: S.conv.name, on: S.conv.on, swap: S.conv.swap };
     localStorage['sculpt.state'] = JSON.stringify(o);
   } catch {}
 }
 function restore() {
   let o = null; try { o = JSON.parse(localStorage['sculpt.state']); } catch {}
-  if (o) { PERSIST.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); S.meas = (o.meas || []).map(m => ({ ...m, data: Float64Array.from(m.data) })); S.meas.forEach((m, i) => { if (!MCOLORS.includes(m.color)) m.color = MCOLORS[i % MCOLORS.length]; }); /* old grey curves get real colours back */ S.target = o.target ? { off: o.target.off || 0, name: o.target.name, data: Float64Array.from(o.target.data) } : null; if (!o.ui2) { S.matchOpt.indep = false; if (!S.ms && sameBands(S.L, S.R)) S.edit = 'linked'; } /* linked editing is the default */ if (!o.nz2) { S.normMode = 'db'; S.normDb = 40; S.normHz = 500; } /* one-time reset to squig.link's defaults */ if (o.bounds) S.bounds = { up: Float64Array.from(o.bounds.up), lo: Float64Array.from(o.bounds.lo), df: Float64Array.from(o.bounds.df), src: o.bounds.src }; if (o.conv) Object.assign(S.conv, o.conv); }
+  if (o) { PERSIST.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); S.meas = (o.meas || []).map(m => ({ ...m, data: Float64Array.from(m.data) })); S.meas.forEach((m, i) => { if (!MCOLORS.includes(m.color)) m.color = MCOLORS[i % MCOLORS.length]; }); /* old grey curves get real colours back */ S.target = o.target ? { off: o.target.off || 0, name: o.target.name, data: Float64Array.from(o.target.data) } : null; if (!o.ui4 && !S.ms && !sameBands(S.L, S.R)) { S.R = clone(S.L); S.edit = 'linked'; } /* one-time: start linked, as asked */ if (!o.ui2) { S.matchOpt.indep = false; if (!S.ms && sameBands(S.L, S.R)) S.edit = 'linked'; } /* linked editing is the default */ if (!o.nz2) { S.normMode = 'db'; S.normDb = 40; S.normHz = 500; } /* one-time reset to squig.link's defaults */ if (o.bounds) S.bounds = { up: Float64Array.from(o.bounds.up), lo: Float64Array.from(o.bounds.lo), df: Float64Array.from(o.bounds.df), src: o.bounds.src }; if (o.conv) Object.assign(S.conv, o.conv); }
   else { S.L = [defaultBand(60), defaultBand(1000), defaultBand(8000)]; S.R = clone(S.L); }
   if (S.tab === undefined) S.tab = 'bands';
 }

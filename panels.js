@@ -84,6 +84,24 @@ function squigBase(u) { // normalise whatever the user pasted into a site/databa
   let p = url.pathname.replace(/\/[^\/]*\.[a-z0-9]+$/i, '/'); if (!p.endsWith('/')) p += '/';
   return 'https://' + url.host + p;
 }
+// squig.link keeps a master list of every site, so a short name like "kr0mka" (or "aden headphones") is enough
+let _sqSites = null;
+async function squigSites() {
+  if (_sqSites) return _sqSites;
+  try { const r = await api.fetchText('https://squig.link/squigsites.json'); _sqSites = r.ok ? JSON.parse(r.text) : []; } catch { _sqSites = []; }
+  return _sqSites;
+}
+const sqSiteUrl = s => (s.urlType === 'root' ? 'https://squig.link' : s.urlType === 'altDomain' && s.altDomain ? s.altDomain : s.urlType === 'subdomain' ? 'https://' + s.username + '.squig.link' : 'https://squig.link/lab/' + s.username).replace(/\/$/, '');
+async function squigResolve(text) {
+  const t = (text || '').trim(); if (!t) return null;
+  if (/[\/.:]/.test(t)) return squigBase(t); // already looks like an address
+  const clean = x => x.toLowerCase().replace(/[^a-z0-9_-]/g, ''), sites = await squigSites();
+  const find = k => sites.find(x => x.username.toLowerCase() === k) || sites.find(x => clean(x.name || '') === k);
+  let hit = find(clean(t)), want = '';
+  if (!hit) { const [first, ...rest] = t.split(/\s+/); hit = find(clean(first)); want = rest.join(' ').toLowerCase(); if (!hit) { const k = clean(first); return k ? squigBase('https://' + k + '.squig.link/') : null; } } // unknown name: they're all name.squig.link anyway
+  const dbs = hit.dbs || [], db = (want && dbs.find(d => d.type.toLowerCase() === want || d.folder.replace(/\//g, '').toLowerCase() === want.replace(/\s+/g, ''))) || dbs.find(d => d.type === 'IEMs') || dbs[0]; // no database named: IEMs is what most people want
+  return squigBase(sqSiteUrl(hit) + (db ? db.folder : '/'));
+}
 const squigVariants = (name, file, side) => [`${file} ${side}.txt`, `${file}_${side}.txt`, `${file}${side}.txt`, `${name} ${side}.txt`];
 // config.js is JavaScript source: decode \\uXXXX escapes (e.g. "\\u2206 5128 DF") before using names
 const unesc = s => String(s).replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(["'\\\/])/g, '$1');
@@ -112,8 +130,8 @@ async function loadPresetHeadphone(pr) {
   S.meas = []; fresh.forEach(f => addMeas(f.x.name, f.x.pts, f.x.ch, { ...f.site, item: f.item })); update(true); return true;
 }
 async function squigOpen() {
-  const h = `<p>Paste the address of a squig.link site or of one of its databases (for example <code>https://name.squig.link/</code> or <code>…/headphones/</code>).</p>
-  <div class="row"><input type="text" id="sqUrl" placeholder="https://kr0mka.squig.link/"><button class="pri" id="sqLoad">Load</button></div>
+  const h = `<p>Type a site's name (for example <code>kr0mka</code>, or <code>aden headphones</code> for a specific database), or paste its address.</p>
+  <div class="row"><input type="text" id="sqUrl" list="sqSites" placeholder="kr0mka" autocomplete="off"><button class="pri" id="sqLoad">Load</button></div><datalist id="sqSites"></datalist>
   <div class="sqdbs" id="sqDbs"></div>
   <div class="row"><input type="text" id="sqSearch" placeholder="Search models (e.g. sennheiser 580)…"></div>
   <div class="sqlist" id="sqList"></div><div class="sqtg" id="sqTargets"></div><div class="sqtg" id="sqComp"></div><p id="sqStatus"></p>`;
@@ -161,7 +179,7 @@ async function squigOpen() {
     return await tryUrl(url + 'assets/js/config.js');
   }
   async function loadSite(url) {
-    const b = squigBase(url || q('#sqUrl').value); if (!b) return status('That does not look like a web address.');
+    status('Loading…'); const b = url ? squigBase(url) : await squigResolve(q('#sqUrl').value); if (!b) return status('Type a site name such as kr0mka, or paste an address.');
     base = b; q('#sqUrl').value = b; status('Loading…'); items = []; q('#sqList').innerHTML = ''; q('#sqTargets').innerHTML = ''; q('#sqComp').innerHTML = '';
     try {
       const cfg = await probe(b); if (!cfg) throw new Error("couldn't find this site's configuration. It may not be a standard squig.link graph tool, or it keeps its data private (Crinacle's hangout.audio does)");
@@ -204,6 +222,7 @@ async function squigOpen() {
     } catch (e) { status('Could not load that address: ' + (e.message || e)); }
   }
   q('#sqLoad').onclick = () => loadSite(); q('#sqSearch').oninput = paint; q('#sqUrl').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') loadSite(); }; q('#sqSearch').onkeydown = e => e.stopPropagation();
+  squigSites().then(list => { const dl = q('#sqSites'); if (!dl) return; dl.innerHTML = list.flatMap(x => [`<option value="${esc(x.username)}" label="${esc(x.name || '')}">`, ...((x.dbs || []).length > 1 ? x.dbs.slice(1).map(d => `<option value="${esc(x.username + ' ' + d.type.toLowerCase())}">`) : [])]).join(''); });
   loadSite();
 }
 
