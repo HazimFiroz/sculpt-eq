@@ -68,11 +68,10 @@ select option{background:var(--bg2);color:var(--ink)}
 input:not([type]),input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--edge);border-radius:0;color:var(--ink);padding:0 8px;height:28px;user-select:text}
 input:not([type]):focus,input[type=text]:focus,input[type=number]:focus{border-color:var(--ink)}
 input::placeholder{color:var(--mut);opacity:1}
-/* calibrated slider: fine printed ticks, a hairline track and a red index */
+/* calibrated slider: a row of dots, a hairline track and a red index */
 input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:
   linear-gradient(var(--hair2),var(--hair2)) 0 15px/100% 1px no-repeat,
-  repeating-linear-gradient(90deg,var(--mut) 0 1px,transparent 1px 10%) 0 2px/100% 7px no-repeat,
-  repeating-linear-gradient(90deg,var(--dim) 0 1px,transparent 1px 2%) 0 6px/100% 3px no-repeat;cursor:pointer;min-width:60px}
+  radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 0 5px/7px 5px round no-repeat;cursor:pointer;min-width:60px}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:20px;background:var(--red);border:0;margin-top:2px}
 input[type=range]::-webkit-slider-runnable-track{height:24px;background:none}
 input[type=range]:disabled{opacity:.4}
@@ -254,7 +253,7 @@ body.light .ovl{background:rgba(30,28,24,.38)}
 /* ---------- tab content ---------- */
 .tabpane h4{margin:20px 0 8px;font:600 11px/1 var(--cap);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .tabpane h4:first-child{margin-top:12px}
-.tabpane h4 i{font:500 12px var(--sans);font-style:normal;text-transform:none;letter-spacing:0;color:var(--mut);margin-left:6px}
+.tabpane h4 i{word-spacing:0;font:500 12px var(--sans);font-style:normal;text-transform:none;letter-spacing:0;color:var(--mut);margin-left:6px}
 .frow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .frow label{color:var(--mut);font-size:12.5px}
 .frow input[type=range]{flex:1;min-width:90px}
@@ -340,7 +339,7 @@ button.link:hover{color:var(--redtx)}
   .setup .st:not(.next) .t{display:none}
 }
 /* short windows: smaller dials leave room for the band list */
-@media (max-height:800px){.kn svg.dial{width:70px;height:78px}.kn .fld input{font-size:16px}}
+@media (max-height:800px){.kn svg.dial{width:70px;height:78px}}
 @media (max-width:1150px){.gbar{gap:6px;padding:0 12px 0 16px}}
 @media (max-width:1150px){.src{display:none}}
 /* the toolbar's room depends on the side panel's width too: its captions go before any control does */
@@ -360,9 +359,14 @@ button.link:hover{color:var(--redtx)}
 /* dot-matrix display: what the app is doing right now (also the state marks and the tone's label on the graph) */
 #apoText,.readout,.badge,#eaN{font:800 13px/1 var(--dot);letter-spacing:0;word-spacing:-.2em}
 .readout,#eaN{font-size:14px}
+/* the same face for the wordmark, section heads, big readouts and step numbers; never for buttons, prose or small values */
+.brand{font:900 16px/1 var(--dot);letter-spacing:.06em;word-spacing:-.2em}
+.tabpane h4,.set h4{font:900 14px/1 var(--dot);letter-spacing:.02em;word-spacing:-.2em;color:var(--ink)}
+.kn .fld input{font:900 22px var(--dot);letter-spacing:-.02em}
+.ehead b,.steps li b,#volV,#cmpGain{font:900 14px/1 var(--dot);word-spacing:-.2em}
 /* the setup strip has the right corner */
 .gcv:has(.setup:not([hidden])) .readout{right:auto;left:64px;top:52px}
-@media (max-height:800px){.kn svg.dial{width:60px;height:67px}.editor{padding:10px 22px 10px}.ehead{margin-bottom:6px}.etypes{margin-bottom:2px}.kns{margin:4px 0 0}.ekeys{margin-top:6px}.bhead{padding:8px 22px 4px}}
+@media (max-height:800px){.kn svg.dial{width:60px;height:67px}.kn .fld input{font-size:18px}.editor{padding:10px 22px 10px}.ehead{margin-bottom:6px}.etypes{margin-bottom:2px}.kns{margin:4px 0 0}.ekeys{margin-top:6px}.bhead{padding:8px 22px 4px}}
 #pMove span{display:none}#pMove{width:30px;padding:0;justify-content:center}
 /* an update offer takes header room: the preamp slider steps aside (number and Auto stay) */
 @media (max-width:1600px){header:has(#updChip:not([hidden])) .pre input[type=range]{display:none}}

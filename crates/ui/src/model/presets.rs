@@ -120,6 +120,31 @@ impl State {
         let differs = !made_for.is_empty() && !shown.is_empty() && !shown.iter().any(|n| made_for.contains(n));
         differs.then_some(Mismatch { made_for, shown })
     }
+    /// Whether each loaded curve is of a headphone `p` was made for, measured on the same site if `p` knows it.
+    fn suits(&self, p: &Value) -> Vec<bool> {
+        let names: Vec<&str> = p["for"]["names"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let sites: Vec<&str> = p["for"]["curves"].as_array().into_iter().flatten().filter_map(|c| c["site"]["base"].as_str()).collect();
+        let same_site = |m: &Meas| sites.is_empty() || m.src.as_deref().is_some_and(|s| sites.contains(&s));
+        self.meas.iter().map(|m| names.contains(&m.base_name()) && same_site(m)).collect()
+    }
+    /// A headphone `p` was made for is loaded, shown or hidden.
+    pub fn has_headphone_of(&self, p: &Value) -> bool {
+        self.suits(p).contains(&true)
+    }
+    /// Show the loaded headphones `p` was made for and hide the others. Returns the names of those it hid.
+    pub fn show_headphone_of(&mut self, p: &Value) -> Vec<String> {
+        let suits = self.suits(p);
+        if !suits.contains(&true) {
+            return Vec::new();
+        }
+        // one side may be hidden on purpose
+        let already = self.meas.iter().zip(&suits).any(|(m, ok)| *ok && m.on);
+        let hidden = unique(self.meas.iter().zip(&suits).filter(|(m, ok)| !**ok && m.on).map(|(m, _)| m.base_name().to_string()));
+        for (m, ok) in self.meas.iter_mut().zip(suits) {
+            m.on = ok && (m.on || !already);
+        }
+        hidden
+    }
 }
 
 #[cfg(test)]
@@ -137,6 +162,26 @@ mod tests {
         assert!(!again.preset_changed(&all));
         again.eq.l[0].g = 0.1;
         assert!(again.preset_changed(&all));
+    }
+
+    #[test]
+    fn only_the_presets_headphone_stays_shown() {
+        let m = |name: &str, src: &str, on| Meas { name: name.into(), src: Some(src.into()), on, ..Meas::default() };
+        let p = json!({ "for": { "names": ["Alpha"], "curves": [{ "site": { "base": "x" } }] } });
+        let on = |s: &State| s.meas.iter().map(|m| m.on).collect::<Vec<_>>();
+        let mut s = State::first_run();
+        s.meas = vec![m("Alpha L", "x", true), m("Alpha R", "x", false), m("Beta L", "x", true), m("Beta R", "x", true)];
+        assert_eq!(s.show_headphone_of(&p), ["Beta"]);
+        assert_eq!(on(&s), [true, false, false, false]);
+        // hidden before: both sides come back
+        s.meas = vec![m("Alpha L", "x", false), m("Alpha R", "x", false), m("Beta L", "x", true)];
+        assert_eq!(s.show_headphone_of(&p), ["Beta"]);
+        assert_eq!(on(&s), [true, true, false]);
+        // the same name from another site is another measurement
+        s.meas = vec![m("Alpha L", "y", true), m("Beta L", "x", true)];
+        assert!(!s.has_headphone_of(&p));
+        assert!(s.show_headphone_of(&p).is_empty());
+        assert_eq!(on(&s), [true, true]);
     }
 
     #[test]

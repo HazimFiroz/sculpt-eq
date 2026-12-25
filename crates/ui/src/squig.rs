@@ -192,6 +192,18 @@ async fn download(db: &Database, p: &Phone) -> Download {
     out
 }
 
+/// What `State::site` keeps of a site: its targets, their adjustments and its preference bounds.
+fn site_settings(base: &str, cfg: &str) -> Value {
+    let Paths { dir, target_dirs, .. } = config::paths(cfg);
+    json!({
+        "base": base, "dir": dir, "tdirs": target_dirs, "name": config::title(cfg).unwrap_or(base.into()), "targets": config::targets(cfg),
+        "adjust": config::adjustments(cfg), "bounds": config::bounds(cfg),
+    })
+}
+fn offers(site: &Value, target: &str) -> bool {
+    site["targets"].as_array().is_some_and(|t| t.iter().any(|t| t["name"] == target))
+}
+
 async fn download_target(site: &Value, name: &str) -> Option<Points> {
     let base = text_of(&site["base"]);
     let mut dirs: Vec<String> = site["tdirs"].as_array().into_iter().flatten().map(text_of).collect();
@@ -329,7 +341,7 @@ impl Squig {
                 "couldn't find this site's configuration. It may not be a standard squig.link graph tool, or its pages have changed".into()
             }));
         };
-        let Paths { dir, target_dirs, phone_book, .. } = config::paths(&cfg);
+        let Paths { dir, phone_book, .. } = config::paths(&cfg);
         let book = match resolve(&phone_book, &base) {
             Some(u) => get(&u.href()).await,
             None => Err("the phone book's address is not valid".into()),
@@ -362,12 +374,8 @@ impl Squig {
         store::save("squig", &json!(base));
         self.status.set(format!("{title}: {} measurements. Click one to add it (left and right are added separately).", phones.len()));
         self.phones.set(Arc::new(phones));
-        let targets = config::targets(&cfg);
-        self.targets.set(targets.clone());
-        let site = json!({
-            "base": base, "dir": dir, "tdirs": target_dirs, "name": title, "targets": targets,
-            "adjust": config::adjustments(&cfg), "bounds": config::bounds(&cfg),
-        });
+        self.targets.set(config::targets(&cfg));
+        let site = site_settings(&base, &cfg);
         self.session.change(|s| s.site = site);
 
         self.known.update_value(|k| {
@@ -544,6 +552,55 @@ impl Squig {
                 Err(e) => self.overlay.toast(format!("Could not load preference bounds: {e}")),
             }
         });
+    }
+
+    /// Switch to the site the preset's headphone was measured on, and aim for the preset's target again.
+    pub async fn follow_preset(self, name: &str, preset: &Value) {
+        let base = text_of(&preset["for"]["curves"][0]["site"]["base"]);
+        if base.is_empty() {
+            return;
+        }
+        let (before, now) = self.session.state.with_untracked(|s| (s.site.clone(), s.target.as_ref().map(|t| t.name.clone())));
+        let moved = before["base"] != base.as_str();
+        let site = if moved || before["adjust"].is_null() {
+            match site_config(&base).await {
+                Some(cfg) => site_settings(&base, &cfg),
+                None if moved => return self.overlay.toast("Could not load the targets of this headphone's site"),
+                None => before.clone(),
+            }
+        } else {
+            before.clone()
+        };
+        // the preset's own target, or else the current one if this site has it too; an imported target stays
+        let own = preset["target"]["name"].as_str().filter(|t| offers(&site, t));
+        let from_before = now.as_deref().filter(|t| moved && offers(&before, t));
+        let wanted = own.or(from_before.filter(|t| offers(&site, t)));
+        let points = match wanted {
+            Some(t) if moved || now.as_deref() != Some(t) => download_target(&site, t).await,
+            _ => None,
+        };
+        // something else was chosen in the meantime
+        if self.session.state.with_untracked(|s| s.preset != name || s.site["base"] != before["base"]) {
+            return;
+        }
+        let gone = from_before.is_some() && points.is_none();
+        self.session.change(|s| {
+            s.site = site.clone();
+            if let (Some(t), Some(points)) = (wanted, &points) {
+                let mut adj = Adjust::for_target(s.site_adjust().as_ref(), t);
+                if own.is_some() {
+                    adj.set(&preset["target"]);
+                }
+                s.set_target(t, points, adj);
+            } else if gone {
+                s.target = None; // it was for the other site's rig
+            }
+        });
+        if gone {
+            self.overlay.toast("The old target belongs to another site, so it was removed. Pick one under the graph.");
+        }
+        self.last.set_value(base.clone());
+        store::save("squig", &json!(base));
     }
 
     /// Put the headphone a preset was made for on the graph, in place of what is there. `false` if none of it loads.

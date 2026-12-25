@@ -107,7 +107,8 @@ async fn pick(session: Session, overlay: Overlay, squig: Squig, name: String) {
     let Some(p) = session.presets.with_untracked(|all| all.get(&name).cloned()) else { return };
     let (shown, mismatch) = session.state.with_untracked(|s| (s.headphones_shown(), s.preset_mismatch(&p)));
     let can_download = p["for"]["curves"].as_array().is_some_and(|c| !c.is_empty());
-    let mut download = false;
+    let loaded = session.state.with_untracked(|s| s.has_headphone_of(&p));
+    let (mut download, mut anyway) = (false, false);
     let title = name.clone();
     if !p["for"].is_object() && p["generic"] != true && !shown.is_empty() {
         // saved before presets remembered their headphone
@@ -132,7 +133,7 @@ async fn pick(session: Session, overlay: Overlay, squig: Squig, name: String) {
             "any" => session.update_preset(&name, "generic", json!(true)),
             _ => {}
         }
-    } else if let Some(m) = mismatch {
+    } else if let Some(m) = mismatch.filter(|_| !loaded) {
         let first = m.made_for[0].clone();
         let mut buttons = vec![cancel("Cancel"), choice("Apply anyway", "apply")];
         if can_download {
@@ -149,7 +150,8 @@ async fn pick(session: Session, overlay: Overlay, squig: Squig, name: String) {
         };
         let Some(answer) = overlay.ask(Dialog { title: "Different headphone".into(), body: body.into(), buttons, ..Dialog::default() }).await else { return };
         download = answer == "load";
-    } else if can_download && shown.is_empty() {
+        anyway = !download;
+    } else if can_download && shown.is_empty() && !loaded {
         download = true; // the preset brings its headphone with it
     }
     if download && !squig.load_headphone(&p).await {
@@ -158,4 +160,13 @@ async fn pick(session: Session, overlay: Overlay, squig: Squig, name: String) {
     if session.load_preset(&name) {
         overlay.toast("Left and right had different EQs, so the left one is used for both. Ctrl+Z undoes it.");
     }
+    if anyway {
+        return;
+    }
+    let mut hidden = Vec::new();
+    session.change(|s| hidden = s.show_headphone_of(&p));
+    if !hidden.is_empty() {
+        overlay.toast(format!("{} hidden: this preset is for another headphone. Click a name on the graph to show it.", hidden.join(", ")));
+    }
+    squig.follow_preset(&name, &p).await;
 }

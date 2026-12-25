@@ -22,7 +22,7 @@ const LINE: f64 = 20.0;
 
 const MONO: &str = "\"Martian Mono\",monospace";
 const SANS: &str = "\"Archivo\",sans-serif";
-/// The dot-matrix display face, for what the app is doing right now.
+/// The dot-matrix display face.
 const DOTS: &str = "\"Doto\",\"Martian Mono\",monospace";
 
 const TICKS: [u32; 31] = [
@@ -192,7 +192,6 @@ struct Inks {
     ink2: String,
     muted: String,
     dim: String,
-    grid: String,
     grid0: String,
     hair: String,
     red: String,
@@ -204,7 +203,7 @@ impl Inks {
         let css = Css::now();
         let v = |n| css.var(n);
         Inks {
-            ink: v("--ink"), ink2: v("--ink2"), muted: v("--mut"), dim: v("--dim"), grid: v("--grid"), grid0: v("--grid0"),
+            ink: v("--ink"), ink2: v("--ink2"), muted: v("--mut"), dim: v("--dim"), grid0: v("--grid0"),
             hair: v("--hair2"), red: v("--red"), red_text: v("--redtx"), back: v("--bg"),
         }
     }
@@ -248,6 +247,13 @@ impl Painter<'_> {
         self.ctx.move_to(x0, y0);
         self.ctx.line_to(x1, y1);
         self.ctx.stroke();
+    }
+    /// A grid line of single dots, `gap` px apart.
+    fn dots(&self, x0: f64, y0: f64, x1: f64, y1: f64, gap: f64) {
+        self.ctx.set_stroke_style_str(&self.ink.dim);
+        self.dash(&[1.0, gap - 1.0]);
+        self.stroke(x0, y0, x1, y1);
+        self.dash(&[]);
     }
     fn text(&self, t: &str, x: f64, y: f64) {
         let _ = self.ctx.fill_text(t, x, y);
@@ -293,8 +299,12 @@ impl Painter<'_> {
         for k in -n..=n {
             let g = p.centre + k as f64 * step;
             let y = crisp(p.y(g));
-            ctx.set_stroke_style_str(if k == 0 { &ink.grid0 } else { &ink.grid });
-            self.stroke(PAD_L, y, p.right(), y);
+            if k == 0 {
+                ctx.set_stroke_style_str(&ink.grid0);
+                self.stroke(PAD_L, y, p.right(), y);
+            } else {
+                self.dots(PAD_L, y, p.right(), y, 6.0);
+            }
             self.text(&db_label(g, p.centre), PAD_L - 10.0, y + 3.5);
         }
         ctx.set_stroke_style_str(&ink.dim);
@@ -318,8 +328,7 @@ impl Painter<'_> {
                 continue;
             }
             let (x, major) = (crisp(p.x(hz)), MAJORS.contains(&f));
-            ctx.set_stroke_style_str(if major { &ink.grid0 } else { &ink.grid });
-            self.stroke(x, PAD_T, x, p.bottom());
+            self.dots(x, PAD_T, x, p.bottom(), if major { 3.0 } else { 6.0 });
             ctx.set_stroke_style_str(if major { &ink.muted } else { &ink.dim });
             self.stroke(x, ruler, x, ruler + if major { 8.0 } else { 4.0 });
             let label = hz_label(f);
@@ -470,6 +479,7 @@ impl Painter<'_> {
     fn ruler(&mut self) {
         let (s, ctx, p, ink) = (self.s, &self.ctx, &self.layout.plot, &self.ink);
         let ruler = p.h - RULER;
+        ctx.set_font(&format!("900 13px {DOTS}"));
         let mut all: Vec<_> = s.bands().iter().enumerate().map(|(i, b)| (i, b.on, p.x(b.f))).collect();
         all.sort_by(|a, b| a.2.total_cmp(&b.2));
         let (mut last, mut lane, mut ticks) = (f64::NEG_INFINITY, 0, Vec::new());

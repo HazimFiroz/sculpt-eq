@@ -1,4 +1,4 @@
-//! The panel's tabs under a waveform: thin bars that swell into a peak over each tab, with a faint reflection. The open
+//! The panel's tabs under a dot-matrix waveform: columns of dots that swell into a peak over each tab, with a faint reflection. The open
 //! tab's peak is tallest and red, and hovering a tab lifts its peak.
 
 use crate::dom::{self, Css};
@@ -114,7 +114,7 @@ struct Peak {
     hovered: bool,
 }
 
-/// The bars' fixed, organic texture (0.78 to 1).
+/// The columns' fixed, organic texture (0.78 to 1).
 fn texture(i: u32) -> f64 {
     0.78 + 0.22 * ((i as f64 * 12.9898).sin() * 43758.5453 % 1.0).abs()
 }
@@ -148,6 +148,11 @@ fn paint(nav: &HtmlElement, cv: &HtmlCanvasElement, raised: Raised, heights: [f6
     let css = Css::now();
     let (red, ink, muted, edge) = (css.var("--red"), css.var("--ink"), css.var("--mut"), css.var("--edge"));
     let (base, step) = (26.0, 4.0);
+    let dot = |x: f64, y: f64| {
+        ctx.begin_path();
+        let _ = ctx.arc(x + 1.2, y, 1.2, 0.0, 7.0);
+        ctx.fill();
+    };
     let spread = |p: &Peak| (p.width * 0.17).min(20.0);
     let (mut x, mut i) = (3.0, 0);
     while x < w - 2.0 {
@@ -161,10 +166,13 @@ fn paint(nav: &HtmlElement, cv: &HtmlCanvasElement, raised: Raised, heights: [f6
             true => &muted,
             false => &edge,
         });
-        ctx.fill_rect(x, base - height, 2.0, height);
-        ctx.set_global_alpha(0.28);
-        ctx.fill_rect(x, base + 2.0, 2.0, height * 0.24);
-        ctx.set_global_alpha(1.0);
+        let rows = (height / step).round().max(1.0) as u32;
+        (0..rows).for_each(|n| dot(x, base - 1.2 - n as f64 * step));
+        if rows > 2 {
+            ctx.set_global_alpha(0.28);
+            dot(x, base - 1.2 + step);
+            ctx.set_global_alpha(1.0);
+        }
         x += step;
         i += 1;
     }

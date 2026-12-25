@@ -1,4 +1,4 @@
-//! A flat rotary dial: a printed 270° calibration ring (ticks up to the value in ink), a flat disc and one red index line.
+//! A flat rotary dial: a printed 270° calibration ring of dots (lit up to the value), a flat disc and one red index line.
 
 use super::band_editor::{commit_typed, current_band, edit_current};
 use super::num_field::Field;
@@ -97,13 +97,13 @@ pub fn Dial(param: Param, label: &'static str, ends: (&'static str, &'static str
 
     let tick = move |k: usize| {
         let (at, major) = (k as f64 / TICKS as f64, k % 10 == 0);
-        let ((x1, y1), (x2, y2)) = (point(at * SWEEP, R - 2.0), point(at * SWEEP, R - if major { 10.0 } else { 6.0 }));
+        let (x, y) = point(at * SWEEP, R - 6.0);
         let reached = Memo::new(move |_| at <= place.get() + 1e-9);
         view! {
-            <line
-                x1=px(x1) y1=px(y1) x2=px(x2) y2=px(y2) stroke-width=if major { "1.3" } else { "0.9" }
-                stroke=move || if reached.get() { "var(--ink)" } else { "var(--dim)" }
-            ></line>
+            <circle
+                cx=px(x) cy=px(y) r=if major { "2.2" } else { "1.3" }
+                fill=move || if reached.get() { "var(--ink)" } else { "var(--dim)" }
+            ></circle>
         }
     };
     let needle = move || point(place.get() * SWEEP, R - 18.0);

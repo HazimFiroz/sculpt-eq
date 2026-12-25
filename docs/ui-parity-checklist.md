@@ -89,6 +89,8 @@ Both interfaces were compared automatically (page structure, screenshots, saved 
 - [ ] A preset made for another headphone asks: Cancel, Apply anyway, or "Load … and apply" when it can be downloaded.
 - [ ] **(quiet)** A preset from before headphones were remembered asks once: Cancel, Apply once, Works with any headphone, It's for …. The answer is saved in the preset (`generic` or `for`).
 - [ ] **(quiet)** If no headphone is visible and the preset knows its own, it's loaded without asking. If that fails, the EQ is applied anyway and a toast says so.
+- [ ] If the preset's headphone is already loaded, only that one stays shown; the others are hidden, with a toast. "Apply anyway" leaves the graph and the target alone.
+- [ ] A preset brings its headphone's site back: the targets under the graph, and the preset's own target. A target of the previous site that the new one doesn't have is removed.
 - [ ] Cancelling puts the previous preset back in the list.
 - [ ] A warning mark appears while the chosen preset doesn't match the loaded headphone, with both names in its tooltip.
 - [ ] **(quiet)** Applying a preset with different L and R uses the left one for both, and says so.
@@ -236,7 +238,7 @@ Both interfaces were compared automatically (page structure, screenshots, saved 
 - [ ] A target the site lets visitors adjust arrives with the site's defaults. Any other target, and any imported file, starts at zero. Settings are read from `config.js` without running it (`tiltableTargets`, `default_*`, `harmanFilters`, or modernGraphTool's `TARGET_CUSTOMIZER`).
 - [ ] "Adjust" lists Site default, No adjustments and the site's presets, and says Custom otherwise. Reset goes back to the site's defaults. Double-clicking a slider resets that one.
 - [ ] The level is normalised after the adjustments. The legend names them.
-- [ ] They are saved with the session and with presets. A preset brings them back only while the same target is loaded, and changing them marks the preset as changed. Undo doesn't cover them.
+- [ ] They are saved with the session and with presets. A preset brings back its target with them (see Presets), and changing them marks the preset as changed. Undo doesn't cover them.
 - [ ] Imported files ending in " L" or " R" get that channel. " Target" is dropped from target names.
 - [ ] A measurement needs 20 points, a target 10.
 

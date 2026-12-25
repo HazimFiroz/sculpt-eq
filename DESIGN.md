@@ -155,7 +155,7 @@ The world rejects the category default of glowing colourful nodes on rounded flo
 **Key Characteristics:**
 - Flat charcoal (or paper) ground, divided by 1px hairlines, never by boxes or elevation.
 - One signal accent, used for the pressable and the active; the user may swap it in Settings, but there is only ever one.
-- Three type voices with strict jobs: Archivo for names, tracked Archivo Narrow caps for small labels, Martian Mono for numbers. Doto shows live status.
+- Three type voices with strict jobs: Archivo for names, tracked Archivo Narrow caps for small labels, Martian Mono for numbers. Doto is the display face.
 - Square corners everywhere (0px).
 - Band state shown by line form: solid when on, dashed when off, doubled red when selected.
 - Authored SVG icons only, drawn at a 1.4 stroke with square caps and mitred joins.
@@ -199,9 +199,9 @@ The Settings accent picker replaces the four accent tokens (`--red`, `--redtx`, 
 ## Typography
 
 **UI Sans:** Archivo (bundled, weights 400–700), falling back to system-ui. Sentence-case names, buttons and copy.
-**Label Caps:** Archivo Narrow (bundled, 500–700). Only for small tracked uppercase labels: section heads, field labels, the wordmark, stamps.
+**Label Caps:** Archivo Narrow (bundled, 500–700). Only for small tracked uppercase labels: field labels, stamps.
 **Numeric Mono:** Martian Mono (bundled, 300–500). Numbers and data only: values, units, band identifiers, axis labels.
-**Status Display:** Doto (bundled, 700–900), a dot-matrix face. It shows what the app is doing right now: the Equalizer APO status (`#apoText`), the state marks on the graph ("EDITING B"), the "Inspecting" badge, the pointer readout, the playing tone's frequency and the step in EQ by ear.
+**Status Display:** Doto (bundled, 700–900), a dot-matrix face. Used for the wordmark, section heads, dial readouts, band and step numbers, and what the app is doing right now: the Equalizer APO status (`#apoText`), the state marks on the graph ("EDITING B"), the "Inspecting" badge, the pointer readout, the playing tone's frequency and the step in EQ by ear.
 
 The body runs tabular figures (`font-variant-numeric: tabular-nums`) so columns of values line up even outside the mono face.
 
@@ -209,17 +209,17 @@ The body runs tabular figures (`font-variant-numeric: tabular-nums`) so columns 
 - **Title** (Archivo 600, 16px, 1.3): dialog headings.
 - **Band Name** (Archivo 600, 15px): the open band's name in the editor.
 - **Body** (Archivo 500, 13px, 1.35): the whole interface default, plus the canvas legend. Notes and hints drop to 12.5px at 1.5 line height in Ash; dialog prose is held to 68ch.
-- **Label** (Archivo Narrow 600, 11px, 0.14em tracking, uppercase, Ash): section heads, dial and slider labels, strip labels, summaries.
-- **Wordmark** (Archivo Narrow 600, 12px, 0.3em tracking, uppercase, Bone).
+- **Label** (Archivo Narrow 600, 11px, 0.14em tracking, uppercase, Ash): dial and slider labels, strip labels, summaries.
+- **Wordmark** (Doto 900, 16px, 0.06em tracking, uppercase, Bone).
 - **Numeric** (Martian Mono 400, 11.5–12.5px): fields, band row values, status values. Units use 11px Ash.
-- **Numeric Readout** (Martian Mono 400, 19px, −0.02em; 16px in windows under 800px tall): the value under each dial. The gain readout is red text.
-- **Canvas numerals** (Martian Mono 400, 10px axis labels, 9.5px band numbers).
-- **Status Dot** (Doto 800, 13–14px, no tracking, tightened word spacing): live status and readouts only.
+- **Numeric Readout** (Doto 900, 22px, −0.02em; 18px in windows under 800px tall): the value under each dial. The gain readout is red text.
+- **Canvas numerals** (Martian Mono 400, 10px axis labels, 9.5px beside a selected handle); band numbers on the ruler are Doto 900, 13px.
+- **Status Dot** (Doto 800, 13–14px, no tracking, tightened word spacing): live status. Section heads are Doto 900 at 14px, the wordmark 16px and dial readouts 22px (18px in short windows).
 
 ### Named Rules
 **The Numbers-Only Mono Rule.** Martian Mono is for numbers and data, never for words, headings or buttons. If a string would read the same in a sentence, it is set in Archivo.
 
-**The Live Display Rule.** Doto is for what the app is doing at this moment, never for headings, labels, buttons or stored values. If it would read the same after a restart, it is not Doto.
+**The Dot Display Rule.** Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values. Scales are dots too: the graph's grid, the dial rings, the sliders and the waveform over the tabs.
 
 ## Layout
 
@@ -285,10 +285,10 @@ Printed keys that state their own condition. `.key` is the only on/off control: 
 28px, Charcoal fill, 1px Hairline Strong border, square. Numeric fields set values in Martian Mono 12.5px, right-aligned, with the unit in 11px Ash inside the frame. On focus the border turns Bone; the caret is red.
 
 ### Flat rotary dial (signature)
-A 96px dial (70 or 60px in short windows) with a printed 270° calibration ring of 41 ticks (majors every tenth, 1.3px; minors 0.9px). Ticks up to the current value are Bone and the rest Smoke. The face is a Charcoal Raised circle outlined in Hairline Strong, with a single 2.4px red index line and a 2.6px red hub. The range ends are printed underneath in 10.5px mono. Below the dial sit an unframed readout field (19px mono) and a caps label. You can drag it, use the wheel or arrows (Shift for fine steps), or double-click to reset.
+A 96px dial (70 or 60px in short windows) with a printed 270° calibration ring of 41 dots (majors every tenth, 2.2px radius; minors 1.3px). Dots up to the current value are Bone and the rest Smoke. The face is a Charcoal Raised circle outlined in Hairline Strong, with a single 2.4px red index line and a 2.6px red hub. The range ends are printed underneath in 10.5px mono. Below the dial sit an unframed readout field (19px mono) and a caps label. You can drag it, use the wheel or arrows (Shift for fine steps), or double-click to reset.
 
 ### Calibrated slider
-A 24px range control with no track fill: a 1px Hairline Strong track, major ticks every 10% in Ash, minor ticks every 2% in Smoke, and a 4×20px red thumb.
+A 24px range control with no track fill: a 1px Hairline Strong track, a row of Ash dots every 7px above it, and a 4×20px red thumb.
 
 ### Band list row
 A 34px grid row divided by hairlines: power key, two-digit band number, filter-type icon, name (Archivo 13px Bone Soft), an Off stamp, then frequency, gain and Q as borderless mono inputs (a border appears on hover or focus), then delete. Hovering a row raises it to Charcoal Raised. The **selected** row takes the Signal Wash fill, a 1px accent outline, a red band number and Bone name. An **off** row strikes through its name and values, slashes its power icon, and shows a dashed caps "Off" stamp.
@@ -297,7 +297,7 @@ A 34px grid row divided by hairlines: power key, two-digit band number, filter-t
 On the graph, each band is a small circle carrying its two-digit number. An on band has a Charcoal fill and a 1.4px Bone outline. An off band keeps its place but its outline is dashed in Ash. The selected band is filled red and draws its own curve in red with a 10% red fill. A locked band adds a square frame. Under the plot, the band ruler repeats every band as a tick on the frequency axis: **solid Bone = on, dashed Ash = off, doubled red = selected**, with numbers staggered on two lanes when bands crowd together.
 
 ### Tabs (waveform rail)
-The tab rail is a waveform drawn across the full panel width: 2px bars every 4px, with a fixed organic texture and a faint 30% reflection under the baseline. The bars swell into a peak over each tab. The open tab's peak is tallest and red, a hovered tab's peak rises in Bone, and the others are Ash. Peaks ease between states (instantly with reduced motion), and the rail redraws to fit any panel width. Labels sit below. The panel's collapse tab peeks out of its left edge, centred on the resize grip, and the reopen tab peeks from the window's right edge.
+The tab rail is a waveform drawn across the full panel width: columns of 2.4px dots on a 4px pitch, with a fixed organic texture and a faint reflected dot under the baseline. The columns swell into a peak over each tab. The open tab's peak is tallest and red, a hovered tab's peak rises in Bone, and the others are Ash. Peaks ease between states (instantly with reduced motion), and the rail redraws to fit any panel width. Labels sit below. The panel's collapse tab peeks out of its left edge, centred on the resize grip, and the reopen tab peeks from the window's right edge.
 
 ### Status marks
 Square LEDs: a solid accent square means live, an outlined Bone square means a warning, a red-text square struck through with a diagonal line means a fault. They sit beside the APO status, which is set in Doto.
@@ -327,7 +327,7 @@ Charcoal Raised panels with a 1px Hairline Strong border; rows are divided by ha
 - **Don't** use gradients (the slider's printed tick scale is the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.
 - **Don't** use emoji or typed glyphs as icons.
 - **Don't** add decorative catalogue numbering, kickers or eyebrow labels; numbers on screen are identifiers or values.
-- **Don't** set words in Martian Mono, or use Doto for anything but live status.
+- **Don't** set words in Martian Mono, or use Doto for buttons, prose or small values.
 - **Don't** use a filled toggle or a `.seg` for an on/off setting.
 - **Don't** set readable text lighter than Ash (#9d998f dark, #5c5953 light).
 - **Don't** change the graph maths, the DSP, or the Auto-EQ algorithm while restyling; they are outside the design system.

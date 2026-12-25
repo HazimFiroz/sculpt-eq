@@ -741,8 +741,8 @@
         "section": "typography"
       },
       {
-        "name": "The Live Display Rule",
-        "body": "Doto is for what the app is doing at this moment, never for headings, labels, buttons or stored values.",
+        "name": "The Dot Display Rule",
+        "body": "Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values.",
         "section": "typography"
       },
       {
@@ -768,7 +768,7 @@
       "**Don't** use gradients (the slider's printed tick scale is the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.",
       "**Don't** use emoji or typed glyphs as icons.",
       "**Don't** add decorative catalogue numbering, kickers or eyebrow labels; numbers on screen are identifiers or values.",
-      "**Don't** set words in Martian Mono, or use Doto for anything but live status.",
+      "**Don't** set words in Martian Mono, or use Doto for buttons, prose or small values.",
       "**Don't** use a filled toggle or a `.seg` for an on/off setting.",
       "**Don't** set readable text lighter than Ash (#9d998f dark, #5c5953 light).",
       "**Don't** change the graph maths, the DSP, or the Auto-EQ algorithm while restyling; they are outside the design system."
