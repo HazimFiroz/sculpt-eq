@@ -146,7 +146,7 @@ components:
 
 **Creative North Star: "The Calibrated Instrument"**
 
-Sculpt EQ looks like a piece of measuring gear, not a plugin skin. The frequency axis is a ruler. Every band is a numbered tick, and the form of its line tells you its state. The controls are flat, printed objects you can feel: rotary dials with a calibration ring printed around them, sliders with fine tick marks, key switches that print their own state. A flat charcoal ground is divided only by hairlines. Ink is bone. One signal red is kept for whatever can be pressed or is active, so the eye always lands on the part that matters right now.
+Sculpt EQ looks like a piece of measuring gear, not a plugin skin. The frequency axis is a ruler. Every band is a numbered tick, and the form of its line tells you its state. The controls are flat, printed objects you can feel: rotary dials with a calibration ring printed around them, sliders drawn as a line waveform that peaks at the value, key switches that print their own state. A flat charcoal ground is divided only by hairlines. Ink is bone. One signal red is kept for whatever can be pressed or is active, so the eye always lands on the part that matters right now.
 
 The reference scene is an evening tuning session in a dim room with headphones on, so dark is the reference theme. Light is designed to the same standard: it swaps the charcoal for warm paper and the bone for charcoal ink, and keeps the same red. Density is high on purpose, because enthusiasts read graphs, while the next step ("Auto-EQ to <target>") stays obvious for beginners.
 
@@ -219,7 +219,7 @@ The body runs tabular figures (`font-variant-numeric: tabular-nums`) so columns 
 ### Named Rules
 **The Numbers-Only Mono Rule.** Martian Mono is for numbers and data, never for words, headings or buttons. If a string would read the same in a sentence, it is set in Archivo.
 
-**The Dot Display Rule.** Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values. The graph has no grid lines, only the centre line and the ticks on its scales. Other scales are dots: the dial rings, the sliders and the waveform over the tabs.
+**The Dot Display Rule.** Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values. The graph's grid stays thin, solid and faint. The dial rings and the waveform over the tabs are dots; sliders are lines, so the dots don't repeat down a panel.
 
 ## Layout
 
@@ -257,13 +257,13 @@ The interface is flat. Depth comes from hairlines and one tonal step (Charcoal t
 Every corner is square (0px radius): buttons, fields, selects, segments, menus, the modal, the setup strip, LEDs and indicators. Borders are 1px; Hairline divides regions, Hairline Strong outlines controls. Focus is a 2px solid accent outline offset by 2px.
 
 The recurring forms are the instrument's own marks:
-- **Ticks**: on the tab rail (1×8px Ash; the open tab gets a doubled red tick 4×13px), the dial calibration rings, slider scales and the band ruler.
+- **Ticks**: on the tab rail (1×8px Ash; the open tab gets a doubled red tick 4×13px), the dial calibration rings and the band ruler.
 - **Square indicators**: 5px key lamps, 7px status LEDs, the 6px unsaved-changes dot.
 - **Line form as state**: solid, dashed, doubled.
 
 Circles appear only where the instrument needs them: band handles on the graph (4.5px radius, 5.5px when selected), and the dial face and hub.
 
-The only gradients are functional prints: the hard-edged tick scale on range sliders. They are marks, not shading.
+The only gradients are functional prints: the lines of the waveform sliders and the red that fades out either side of their peak. They are marks, not shading.
 
 ## Components
 
@@ -287,8 +287,8 @@ Printed keys that state their own condition. `.key` is the only on/off control: 
 ### Flat rotary dial (signature)
 A 96px dial (70 or 60px in short windows) with a printed 270° calibration ring of 41 dots (majors every tenth, 2.2px radius; minors 1.3px). Dots up to the current value are Bone and the rest Smoke. The face is a Charcoal Raised circle outlined in Hairline Strong, with a single 2.4px red index line and a 2.6px red hub. The range ends are printed underneath in 10.5px mono. Below the dial sit an unframed readout field (19px mono) and a caps label. You can drag it, use the wheel or arrows (Shift for fine steps), or double-click to reset.
 
-### Calibrated slider
-A 24px range control with no track fill: a 1px Hairline Strong track, a row of Ash dots every 7px above it, and a 4×20px red thumb.
+### Waveform slider
+A row of 2px lines, 4px apart: low and slightly uneven along the track, swelling into a peak where the slider is. The peak is Signal Red and fades to Ash either side; a red line marks the exact value. The lines never move, only their heights change. Drawn in CSS alone: `--at` follows the thumb through a scroll-driven animation, so every range input gets it and stays right however its value was set. 40% opacity when disabled.
 
 ### Band list row
 A 34px grid row divided by hairlines: power key, two-digit band number, filter-type icon, name (Archivo 13px Bone Soft), an Off stamp, then frequency, gain and Q as borderless mono inputs (a border appears on hover or focus), then delete. Hovering a row raises it to Charcoal Raised. The **selected** row takes the Signal Wash fill, a 1px accent outline, a red band number and Bone name. An **off** row strikes through its name and values, slashes its power icon, and shows a dashed caps "Off" stamp.
@@ -324,7 +324,7 @@ Charcoal Raised panels with a 1px Hairline Strong border; rows are divided by ha
 
 ### Don't:
 - **Don't** add a second accent colour, or use red for decoration.
-- **Don't** use gradients (the slider's printed tick scale is the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.
+- **Don't** use gradients (the waveform slider's lines and peak are the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.
 - **Don't** use emoji or typed glyphs as icons.
 - **Don't** add decorative catalogue numbering, kickers or eyebrow labels; numbers on screen are identifiers or values.
 - **Don't** set words in Martian Mono, or use Doto for buttons, prose or small values.

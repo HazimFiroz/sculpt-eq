@@ -192,6 +192,7 @@ struct Inks {
     ink2: String,
     muted: String,
     dim: String,
+    grid: String,
     grid0: String,
     hair: String,
     red: String,
@@ -203,7 +204,7 @@ impl Inks {
         let css = Css::now();
         let v = |n| css.var(n);
         Inks {
-            ink: v("--ink"), ink2: v("--ink2"), muted: v("--mut"), dim: v("--dim"), grid0: v("--grid0"),
+            ink: v("--ink"), ink2: v("--ink2"), muted: v("--mut"), dim: v("--dim"), grid: v("--grid"), grid0: v("--grid0"),
             hair: v("--hair2"), red: v("--red"), red_text: v("--redtx"), back: v("--bg"),
         }
     }
@@ -282,7 +283,7 @@ impl Painter<'_> {
 
     fn scales(&self) {
         let (ctx, p, ink) = (&self.ctx, &self.layout.plot, &self.ink);
-        // the centre line, dB scale and its calibration ticks
+        // horizontal grid, dB scale and its calibration ticks
         ctx.set_font(&format!("400 10px {MONO}"));
         ctx.set_line_width(1.0);
         ctx.set_fill_style_str(&ink.muted);
@@ -292,10 +293,8 @@ impl Painter<'_> {
         for k in -n..=n {
             let g = p.centre + k as f64 * step;
             let y = crisp(p.y(g));
-            if k == 0 {
-                ctx.set_stroke_style_str(&ink.grid0);
-                self.stroke(PAD_L, y, p.right(), y);
-            }
+            ctx.set_stroke_style_str(if k == 0 { &ink.grid0 } else { &ink.grid });
+            self.stroke(PAD_L, y, p.right(), y);
             self.text(&db_label(g, p.centre), PAD_L - 10.0, y + 3.5);
         }
         ctx.set_stroke_style_str(&ink.dim);
@@ -306,7 +305,7 @@ impl Painter<'_> {
             g += 1.0;
         }
 
-        // ruler calibration and labels (minor labels only when zoomed in, and none that would collide)
+        // frequency grid, ruler calibration and labels (minor labels only when zoomed in, and none that would collide)
         let ruler = p.h - RULER;
         ctx.set_stroke_style_str(&ink.hair);
         self.stroke(PAD_L, ruler + 0.5, p.right(), ruler + 0.5);
@@ -319,6 +318,8 @@ impl Painter<'_> {
                 continue;
             }
             let (x, major) = (crisp(p.x(hz)), MAJORS.contains(&f));
+            ctx.set_stroke_style_str(if major { &ink.grid0 } else { &ink.grid });
+            self.stroke(x, PAD_T, x, p.bottom());
             ctx.set_stroke_style_str(if major { &ink.muted } else { &ink.dim });
             self.stroke(x, ruler, x, ruler + if major { 8.0 } else { 4.0 });
             let label = hz_label(f);

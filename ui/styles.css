@@ -68,12 +68,21 @@ select option{background:var(--bg2);color:var(--ink)}
 input:not([type]),input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--edge);border-radius:0;color:var(--ink);padding:0 8px;height:28px;user-select:text}
 input:not([type]):focus,input[type=text]:focus,input[type=number]:focus{border-color:var(--ink)}
 input::placeholder{color:var(--mut);opacity:1}
-/* calibrated slider: a row of dots, a hairline track and a red index */
-input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:
-  linear-gradient(var(--hair2),var(--hair2)) 0 15px/100% 1px no-repeat,
-  radial-gradient(circle,var(--mut) 1px,transparent 1.5px) 0 5px/7px 5px round no-repeat;cursor:pointer;min-width:60px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:20px;background:var(--red);border:0;margin-top:2px}
-input[type=range]::-webkit-slider-runnable-track{height:24px;background:none}
+/* waveform slider: thin lines that swell into a red peak where the slider is. --at (0 to 1) follows the thumb itself, through a
+   scroll-driven animation, so it is right however the value was set. The lines stay in place; only their heights change. */
+@property --at{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes at{from{--at:1}to{--at:0}}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:none;cursor:pointer;min-width:60px;overflow:hidden;
+  timeline-scope:--thumb;animation:at linear both;animation-timeline:--thumb;animation-range:contain}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:24px;border:0;view-timeline:--thumb inline;
+  background:linear-gradient(var(--red),var(--red)) 1px 2px/2px 19px no-repeat}
+input[type=range]::-webkit-slider-runnable-track{height:24px;
+  background:linear-gradient(90deg,transparent,var(--red) 30% 70%,transparent) calc(var(--at)*100% + var(--at)*40px - 20px) 0/44px 100% no-repeat var(--mut);
+  mask:linear-gradient(#000,#000) calc(var(--at)*100%) 0/4px 100% no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 1px,#000 1px 3px,transparent 3px 4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='24'%3E%3Cpath d='M0 21L0,21.0 3,21.0 6,21.0 9,20.9 12,20.8 15,20.4 18,19.5 21,17.8 24,15.1 27,11.5 30,7.7 33,4.7 36,3.5 39,4.7 42,7.7 45,11.5 48,15.1 51,17.8 54,19.5 57,20.4 60,20.8 63,20.9 66,21.0 69,21.0 72,21.0 72,21z'/%3E%3C/svg%3E") calc(var(--at)*100% + var(--at)*68px - 34px) 0/72px 24px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='24'%3E%3Cpath d='M0 18h4v3h-4zM4 17h4v4h-4zM8 18h4v3h-4zM12 16h4v5h-4zM16 17h4v4h-4zM20 18h4v3h-4zM24 17h4v4h-4zM28 15h4v6h-4zM32 17h4v4h-4zM36 18h4v3h-4zM40 16h4v5h-4zM44 18h4v3h-4zM48 17h4v4h-4zM52 18h4v3h-4zM56 15h4v6h-4zM60 17h4v4h-4zM64 16h4v5h-4zM68 18h4v3h-4zM72 17h4v4h-4zM76 18h4v3h-4zM80 16h4v5h-4zM84 17h4v4h-4zM88 18h4v3h-4z'/%3E%3C/svg%3E") 0 0/92px 24px repeat-x;
+  mask-composite:add,intersect,add}
 input[type=range]:disabled{opacity:.4}
 
 /* ---------- header ---------- */
@@ -258,7 +267,7 @@ body.light .ovl{background:rgba(30,28,24,.38)}
 .frow label{color:var(--mut);font-size:12.5px}
 .frow input[type=range]{flex:1;min-width:90px}
 .frow .wide,button.wide{flex:1}
-.tadj label{flex:0 0 104px}.tadj small{font:400 10.5px var(--mono);opacity:.8;white-space:nowrap}.tadj select{flex:1;min-width:0}
+.tadj{flex-wrap:nowrap}.tadj label{flex:0 1 104px;min-width:72px}.tadj .fld{flex:0 0 122px;justify-content:flex-end}.tadj input[type=range]{min-width:50px}.tadj small{font:400 10.5px var(--mono);opacity:.8;white-space:nowrap}.tadj select{flex:1;min-width:0}
 .chk{display:flex;gap:9px;align-items:center;margin:7px 0;color:var(--ink2)}
 .note{color:var(--mut);font-size:12.5px;margin:6px 0;line-height:1.5}.note.warn{color:var(--ink2)}
 .lnk2{border:0;height:auto;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px}.lnk2:hover{color:var(--redtx);border:0}
@@ -275,7 +284,7 @@ body.light .ovl{background:rgba(30,28,24,.38)}
 .steps li{display:flex;flex-direction:column;gap:6px;position:relative;padding:0 0 16px 32px}
 .steps li b{position:absolute;left:0;top:0;width:20px;height:20px;border:1px solid var(--hair2);display:flex;align-items:center;justify-content:center;font:400 11px var(--mono);color:var(--mut)}
 .steps li.done b{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.steps li>span{color:var(--ink)}.steps em{font-style:normal;color:var(--ink);font-weight:600}
+.steps li>button{flex:none}.steps li>span{color:var(--ink)}.steps em{font-style:normal;color:var(--ink);font-weight:600}
 .mkrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mkrow label{flex:0 0 40px}.mkrow .fld{flex:1 1 86px}
 .mkrow label{color:var(--mut);font-size:12.5px}
 .mkrow .fld input{flex:1;width:0;min-width:0}.mkrow button{padding:0 9px}
