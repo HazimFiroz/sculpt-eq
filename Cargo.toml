@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/dsp", "crates/dsp-wasm", "src-tauri"]
 
 [workspace.package]
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 license = "MIT"
 authors = ["Hazim Firoz"]

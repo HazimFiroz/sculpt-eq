@@ -20,7 +20,7 @@ It does not process audio itself. It writes a config file (`sculpt-eq.txt`) into
 
 ## Install
 
-1. Download **[Sculpt-EQ-Setup-0.3.1.exe](https://github.com/HazimFiroz/sculpt-eq/releases/download/v0.3.1/Sculpt-EQ-Setup-0.3.1.exe)** (from the [0.3.1 release](https://github.com/HazimFiroz/sculpt-eq/releases/tag/v0.3.1)) and run it. After this, Sculpt EQ updates itself.
+1. Download **[Sculpt-EQ-Setup-0.3.2.exe](https://github.com/HazimFiroz/sculpt-eq/releases/download/v0.3.2/Sculpt-EQ-Setup-0.3.2.exe)** (from the [0.3.2 release](https://github.com/HazimFiroz/sculpt-eq/releases/tag/v0.3.2)) and run it. After this, Sculpt EQ updates itself.
 2. Install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) if you haven't, and tick your playback device in its Configurator.
 3. Open Sculpt EQ and click the status chip at the top to connect.
 
