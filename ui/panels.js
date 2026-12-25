@@ -395,7 +395,7 @@ function tabGen(p) {
       <p class="note" id="mkPrev"></p>
       <div class="frow"><button class="pri wide" id="mkAdd">Add filter</button><button id="mkClr" title="Remove both marks">Reset marks</button></div></li>
   </ol>`;
-  const q = s => p.querySelector(s); q('#gType').value = G.type; q('#gOut').value = G.out; q('#earGo').onclick = earMatchOpen;
+  const q = s => p.querySelector(s); q('#gType').value = G.type; q('#gOut').value = G.out; q('#earGo').onclick = () => earMatchOpen(); // resolved on click: earmatch.js loads after this file
   q('#gType').onchange = e => { G.type = e.target.value; if (G.playing) genStart(); renderTab(); draw(); };
   q('#gOut').onchange = e => { G.out = e.target.value; if (G.playing) genStart(); };
   const setF = f => { G.freq = clamp(f, 20, 20000); q('#gFreq').value = Math.round(Math.log(G.freq / 20) / Math.log(1000) * 1000); q('#gFreqN').value = hzNum(G.freq); genLive(); draw(); };

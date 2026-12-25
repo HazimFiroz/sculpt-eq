@@ -6,6 +6,18 @@ Since 0.3 it is written in Rust: the filter maths, loudness and Auto-EQ are a Ru
 
 It does not process audio itself. It writes a config file (`sculpt-eq.txt`) into Equalizer APO's `config` folder and includes it from `config.txt`, the same way Peace does. Equalizer APO applies the EQ system-wide, and it keeps running after you close this app.
 
+![Sculpt EQ in the dark theme: a 7Hz Zero 2 measurement, a 5128 target, the Auto-EQ result and seven filters](docs/screenshots/eq-dark.png)
+
+<table><tr>
+<td><img src="docs/screenshots/eq-light.png" alt="The same EQ in the light theme"></td>
+<td><img src="docs/screenshots/curves-tab.png" alt="The Curves tab: measurements, target and Auto-EQ"></td>
+</tr><tr>
+<td align="center">Light theme</td>
+<td align="center">Curves tab</td>
+</tr></table>
+
+<sub>Measurement and target from <a href="https://squig.link">squig.link</a>.</sub>
+
 ## Install
 
 1. Download **[Sculpt-EQ-Setup-0.3.1.exe](https://github.com/HazimFiroz/sculpt-eq/releases/download/v0.3.1/Sculpt-EQ-Setup-0.3.1.exe)** (from the [0.3.1 release](https://github.com/HazimFiroz/sculpt-eq/releases/tag/v0.3.1)) and run it. After this, Sculpt EQ updates itself.
@@ -21,7 +33,7 @@ The installer is not code-signed, so Windows SmartScreen may show "Windows prote
 - **Interactive EQ graph.** Drag bands for frequency and gain, scroll for Q, shift-click or box-select several bands, lock editing, undo/redo. Peak, low/high shelf, LP, HP, BP, notch and all-pass filters.
 - **Stereo options.** Linked, independent left/right, and Mid/Side EQ.
 - **squig.link browser.** Paste any squig.link site, search its database and add left/right measurements and targets. Handles the common site layouts, multi-sample sites, and preference bounds. Squig.link-style normalization (loudness in phon, or level at a frequency), smoothing, compensation, Y-axis scale, curve labels.
-- **Import and manage curves.** Import ▾ on the graph loads a measurement, a target or EQ filters, or drop files onto the window. Click a curve's name on the graph to hide or show it, or its ✕ to remove it (the Curves tab has the same controls).
+- **Import and manage curves.** Import ▾ on the graph loads a measurement, a target or EQ filters, or drop files onto the window. Click a curve's name on the graph to hide or show it, or its × to remove it (the Curves tab has the same controls). Recolour offers four colour schemes (one colour-blind safe) or custom colours.
 - **Auto-EQ.** Fits peak filters (plus an optional low shelf) to a target, with a correction-strength slider, a frequency range limit, and separate left/right correction.
 - **EQ by ear.** For when sweeps don't work for you (many people can't tell a change in pitch from a change in loudness): you only compare the loudness of two bands of noise, ten times, and the app turns your answers into filters using the ISO 226 equal-loudness contours.
 - **Tone controls.** Tilt (smooth shelves, or an exact dB/octave slope through Equalizer APO's GraphicEQ), contrast, mono, polarity, crossfeed.
@@ -96,7 +108,7 @@ A/B compare and the blind test match levels from the EQ's own response: it is we
 | `ui/index.html`, `ui/styles.css` | Interface |
 | `ui/dsp.js`, `ui/bridge.js` | UI helpers and the calls into Rust (WebAssembly and app commands) |
 | `ui/app.js` | State, graph, band editing, Equalizer APO config output |
-| `ui/panels.js`, `ui/earmatch.js` | Curves, Tone, Tone Gen and Chain tabs, squig.link browser, blind test, export, EQ by ear |
+| `ui/panels.js`, `ui/earmatch.js` | Curves, Tone, Tests and Chain tabs, squig.link browser, blind test, export, EQ by ear |
 | `scripts/parity.mjs` | Checks the Rust maths against the 0.2.x JavaScript it replaced |
 
 ## License

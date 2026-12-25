@@ -780,20 +780,20 @@ function applyPanel() {
   const nav = $('#tabs'), cvW = $('#tabWave'), wctx = cvW.getContext('2d'), cur = {}, rm = matchMedia('(prefers-reduced-motion: reduce)');
   let hover = null, raf = 0;
   const btns = () => [...nav.querySelectorAll('button[data-t]')];
-  const target = t => t === S.tab ? 24 : t === hover ? 17 : 11;
+  const target = t => t === S.tab ? 20 : t === hover ? 15 : 10;
   function paint() {
     const r = nav.getBoundingClientRect(), dpr = devicePixelRatio || 1, w = r.width, hgt = r.height; if (!w) return;
     if (cvW.width !== Math.round(w * dpr) || cvW.height !== Math.round(hgt * dpr)) { cvW.width = Math.round(w * dpr); cvW.height = Math.round(hgt * dpr); }
     wctx.setTransform(dpr, 0, 0, dpr, 0, 0); wctx.clearRect(0, 0, w, hgt);
     const tabs = btns().map(b => { const br = b.getBoundingClientRect(); return { t: b.dataset.t, c: br.left - r.left + br.width / 2, bw: br.width }; });
-    const base = 31, step = 4, red = css('--red'), ink = css('--ink'), mut = css('--mut'), edge = css('--edge');
+    const base = 26, step = 4, red = css('--red'), ink = css('--ink'), mut = css('--mut'), edge = css('--edge');
     for (let x = 3, i = 0; x < w - 2; x += step, i++) {
       let near = tabs[0], nd = 1e9, h = 2; const jitter = 0.78 + 0.22 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1); // a fixed, organic texture
       tabs.forEach(tb => { const d = x - tb.c, sg = Math.min(20, tb.bw * 0.17); h += (cur[tb.t] || 0) * Math.exp(-d * d / (2 * sg * sg)); if (Math.abs(d) < nd) { nd = Math.abs(d); near = tb; } });
       h *= jitter; const lit = nd < Math.min(20, near.bw * 0.17) * 1.9;
       wctx.fillStyle = lit && near.t === S.tab ? red : lit && near.t === hover ? ink : lit ? mut : edge;
       wctx.fillRect(x, base - h, 2, h);
-      wctx.globalAlpha = 0.28; wctx.fillRect(x, base + 2, 2, h * 0.32); wctx.globalAlpha = 1;
+      wctx.globalAlpha = 0.28; wctx.fillRect(x, base + 2, 2, h * 0.24); wctx.globalAlpha = 1;
     }
   }
   function tick() {
