@@ -4,6 +4,7 @@ mod input;
 mod paint;
 
 use super::setup_strip::SetupStrip;
+use crate::audio::Tone;
 use crate::dom;
 use crate::{overlay::Overlay, session::Session, theme::Theme};
 use input::Input;
@@ -49,13 +50,13 @@ pub fn Graph() -> impl IntoView {
         redraw();
     });
 
-    let input = Input::new(session, Overlay::get(), canvas, view, layout);
+    let input = Input::new(session, Overlay::get(), Tone::get(), canvas, view, layout);
     view! {
         <div class="gcv" id="gcv" node_ref=area>
             <canvas
                 id="cv" tabindex="0" node_ref=canvas aria-label="EQ graph: arrow keys move the selected band, Shift for fine steps"
                 style:cursor=move || input.cursor.get() title=move || input.hint.get()
-                on:pointerdown=move |e| input.press(e) on:pointermove=move |e| input.drag(e) on:pointerup=move |_| input.release()
+                on:pointerdown=move |e| input.press(e) on:pointermove=move |e| input.drag(e) on:pointerup=move |_| input.release() on:pointercancel=move |_| input.release()
                 on:pointerleave=move |_| input.over.set(false) on:dblclick=move |e| input.add_band(e)
                 on:contextmenu=move |e| input.delete_band(e) on:wheel=move |e| input.wheel(e) on:keydown=move |e| input.key(e)
             ></canvas>

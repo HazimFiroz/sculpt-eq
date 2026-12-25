@@ -29,6 +29,7 @@ pub fn start(session: Session, overlay: Overlay) {
             (_, "escape") => session.change(|s| {
                 s.select(None);
                 s.live.placing = None;
+                s.live.sweep = false;
             }),
             _ => {}
         }

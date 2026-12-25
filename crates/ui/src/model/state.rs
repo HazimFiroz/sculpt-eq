@@ -213,6 +213,8 @@ pub struct Live {
     pub placing: Option<usize>,
     /// The tone generator's frequency while it plays.
     pub tone: Option<f64>,
+    /// On the Tests tab, dragging on the graph sweeps the tone instead of selecting and moving bands.
+    pub sweep: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]

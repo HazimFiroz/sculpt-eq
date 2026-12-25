@@ -155,7 +155,7 @@ The world rejects the category default of glowing colourful nodes on rounded flo
 **Key Characteristics:**
 - Flat charcoal (or paper) ground, divided by 1px hairlines, never by boxes or elevation.
 - One signal accent, used for the pressable and the active; the user may swap it in Settings, but there is only ever one.
-- Three type voices with strict jobs: Archivo for names, tracked Archivo Narrow caps for small labels, Martian Mono for numbers. Doto appears once.
+- Three type voices with strict jobs: Archivo for names, tracked Archivo Narrow caps for small labels, Martian Mono for numbers. Doto shows live status.
 - Square corners everywhere (0px).
 - Band state shown by line form: solid when on, dashed when off, doubled red when selected.
 - Authored SVG icons only, drawn at a 1.4 stroke with square caps and mitred joins.
@@ -199,9 +199,9 @@ The Settings accent picker replaces the four accent tokens (`--red`, `--redtx`, 
 ## Typography
 
 **UI Sans:** Archivo (bundled, weights 400–700), falling back to system-ui. Sentence-case names, buttons and copy.
-**Label Caps:** Archivo Narrow (bundled, 500–700). Only for small tracked uppercase labels: section heads, field labels, the wordmark, stamps, graph state marks.
-**Numeric Mono:** Martian Mono (bundled, 300–500). Numbers and data only: values, units, band identifiers, axis labels, readouts.
-**Status Display:** Doto (bundled, 700–900), a dot-matrix face. It appears in one place only: the Equalizer APO status readout (`#apoText`).
+**Label Caps:** Archivo Narrow (bundled, 500–700). Only for small tracked uppercase labels: section heads, field labels, the wordmark, stamps.
+**Numeric Mono:** Martian Mono (bundled, 300–500). Numbers and data only: values, units, band identifiers, axis labels.
+**Status Display:** Doto (bundled, 700–900), a dot-matrix face. It shows what the app is doing right now: the Equalizer APO status (`#apoText`), the state marks on the graph ("EDITING B"), the "Inspecting" badge, the pointer readout, the playing tone's frequency and the step in EQ by ear.
 
 The body runs tabular figures (`font-variant-numeric: tabular-nums`) so columns of values line up even outside the mono face.
 
@@ -214,12 +214,12 @@ The body runs tabular figures (`font-variant-numeric: tabular-nums`) so columns 
 - **Numeric** (Martian Mono 400, 11.5–12.5px): fields, band row values, status values. Units use 11px Ash.
 - **Numeric Readout** (Martian Mono 400, 19px, −0.02em; 16px in windows under 800px tall): the value under each dial. The gain readout is red text.
 - **Canvas numerals** (Martian Mono 400, 10px axis labels, 9.5px band numbers).
-- **Status Dot** (Doto 800, 13px, no tracking, tightened word spacing): the APO status readout only.
+- **Status Dot** (Doto 800, 13–14px, no tracking, tightened word spacing): live status and readouts only.
 
 ### Named Rules
 **The Numbers-Only Mono Rule.** Martian Mono is for numbers and data, never for words, headings or buttons. If a string would read the same in a sentence, it is set in Archivo.
 
-**The One Display Face Rule.** Doto is spent once, on the live APO status. It is not a heading font.
+**The Live Display Rule.** Doto is for what the app is doing at this moment, never for headings, labels, buttons or stored values. If it would read the same after a restart, it is not Doto.
 
 ## Layout
 
@@ -327,7 +327,7 @@ Charcoal Raised panels with a 1px Hairline Strong border; rows are divided by ha
 - **Don't** use gradients (the slider's printed tick scale is the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.
 - **Don't** use emoji or typed glyphs as icons.
 - **Don't** add decorative catalogue numbering, kickers or eyebrow labels; numbers on screen are identifiers or values.
-- **Don't** set words in Martian Mono, or use Doto anywhere except the APO status readout.
+- **Don't** set words in Martian Mono, or use Doto for anything but live status.
 - **Don't** use a filled toggle or a `.seg` for an on/off setting.
 - **Don't** set readable text lighter than Ash (#9d998f dark, #5c5953 light).
 - **Don't** change the graph maths, the DSP, or the Auto-EQ algorithm while restyling; they are outside the design system.

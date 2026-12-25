@@ -39,7 +39,7 @@ The installer is not code-signed, so Windows SmartScreen may show "Windows prote
 - **Tone controls.** Tilt (smooth shelves, or an exact dB/octave slope through Equalizer APO's GraphicEQ), contrast, mono, polarity, crossfeed.
 - **Blind test.** Loudness-matched A/B/X test of your EQ against flat.
 - **A/B compare** with loudness matching: K-weighted, A-weighted or unweighted, assuming music with the IEC 60268-1 programme spectrum (the default) or pink noise.
-- **Tone generator** with a "find and fix a resonance" helper.
+- **Tone generator** with a "find and fix a resonance" helper. Drag across the graph to sweep the tone (Tests tab, or Alt+drag anywhere).
 - **Convolution** (WAV impulse response) alongside the parametric EQ.
 - **Export** as parametric text (Equalizer APO, Peace, squig.link and apps that read AutoEQ text) or as a `GraphicEQ:` curve (Wavelet, JamesDSP).
 - **Updates itself.** When a new version is out, a button appears at the top; one click downloads it, installs it silently and reopens the app. Updates are signed, and the app refuses anything that isn't.

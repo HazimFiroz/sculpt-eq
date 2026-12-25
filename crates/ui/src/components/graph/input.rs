@@ -1,6 +1,7 @@
 //! The mouse and the keyboard on the graph.
 
 use super::paint::{Layout, Shown, View};
+use crate::audio::Tone;
 use crate::model::eq::Band;
 use crate::model::{js, state::State};
 use crate::session::restart;
@@ -25,10 +26,22 @@ struct Drag {
     from: Vec<(usize, Band)>,
 }
 
+/// The tone follows the pointer.
+#[derive(Clone, Copy)]
+struct Sweep {
+    pointer: f64,
+    /// Where the tone is. With Shift it moves slower than the pointer.
+    x: f64,
+    /// It was playing before, so it goes on afterwards.
+    keep: bool,
+}
+
 #[derive(Clone, Copy)]
 pub struct Input {
     session: Session,
     overlay: Overlay,
+    tone: Tone,
+    sweeping: StoredValue<Option<Sweep>>,
     canvas: NodeRef<html::Canvas>,
     view: RwSignal<View>,
     layout: StoredValue<Layout>,
@@ -48,9 +61,9 @@ fn with_modifier(e: &MouseEvent) -> bool {
 }
 
 impl Input {
-    pub fn new(session: Session, overlay: Overlay, canvas: NodeRef<html::Canvas>, view: RwSignal<View>, layout: StoredValue<Layout>) -> Self {
+    pub fn new(session: Session, overlay: Overlay, tone: Tone, canvas: NodeRef<html::Canvas>, view: RwSignal<View>, layout: StoredValue<Layout>) -> Self {
         Input {
-            session, overlay, canvas, view, layout, moving: StoredValue::new(None), adding: StoredValue::new(false), nudging: StoredValue::new(None),
+            session, overlay, tone, sweeping: StoredValue::new(None), canvas, view, layout, moving: StoredValue::new(None), adding: StoredValue::new(false), nudging: StoredValue::new(None),
             cursor: RwSignal::new(""), hint: RwSignal::new(None), reading: RwSignal::new(String::new()), over: RwSignal::new(false),
         }
     }
@@ -65,6 +78,9 @@ impl Input {
     }
     fn band_at(self, x: f64, y: f64) -> Option<usize> {
         self.layout.with_value(|l| self.state(|s| l.band_at(s.bands(), x, y)))
+    }
+    fn hz_at(self, x: f64) -> f64 {
+        self.layout.with_value(|l| l.plot.hz_at(x)).clamp(20.0, 20000.0)
     }
     fn capture(self, e: &PointerEvent) {
         if let Some(c) = self.canvas.get_untracked() {
@@ -86,6 +102,12 @@ impl Input {
                     s.live.marks[which] = Some(f);
                 }
             });
+        }
+        if (e.alt_key() || self.state(State::sweeps)) && self.layout.with_value(|l| l.plot.contains(x, y)) {
+            let keep = self.tone.playing.get_untracked();
+            self.sweeping.set_value(Some(Sweep { pointer: x, x, keep }));
+            self.capture(&e);
+            return self.tone.sweep_from(self.hz_at(x));
         }
         let tick = self.layout.with_value(|l| l.tick_at(x, y));
         let Some(band) = tick.or_else(|| self.band_at(x, y)) else {
@@ -131,6 +153,13 @@ impl Input {
         if over {
             self.reading.set(format!("{} Hz · {} dB", js::round(plot.hz_at(x)), js::to_fixed(plot.db_at(y), 1)));
         }
+        if let Some(was) = self.sweeping.get_value() {
+            let now = Sweep { pointer: x, x: was.x + (x - was.pointer) * if e.shift_key() { 0.2 } else { 1.0 }, ..was };
+            self.sweeping.set_value(Some(now));
+            let f = self.hz_at(now.x);
+            self.over.set(false); // the tone's own label shows where it is
+            return self.tone.glide(|t| t.freq = f);
+        }
         if self.view.with_untracked(|v| v.marquee.is_some()) {
             return self.view.update(|v| v.marquee = v.marquee.map(|[x0, y0, ..]| [x0, y0, x, y]));
         }
@@ -151,6 +180,10 @@ impl Input {
     }
     /// The pointer moves without a button: show what it could grab.
     fn point_at(self, x: f64, y: f64) {
+        if self.state(State::sweeps) && self.layout.with_value(|l| l.plot.contains(x, y)) {
+            self.cursor.set("ew-resize");
+            return self.hint.set(Some("Drag to sweep the tone. Hold Shift for fine steps, press Esc to stop sweeping."));
+        }
         let (name, tick, removable) = self.layout.with_value(|l| {
             let n = l.name_at(x, y);
             (n, l.tick_at(x, y).is_some(), n.is_some_and(|i| l.names[i].removable))
@@ -172,6 +205,13 @@ impl Input {
     }
 
     pub fn release(self) {
+        if let Some(s) = self.sweeping.get_value() {
+            self.sweeping.set_value(None);
+            if !s.keep {
+                self.tone.stop();
+            }
+            return;
+        }
         self.moving.set_value(None);
         let Some([x0, y0, x1, y1]) = self.view.with_untracked(|v| v.marquee) else { return };
         self.view.update(|v| v.marquee = None);
@@ -190,7 +230,7 @@ impl Input {
     pub fn add_band(self, e: MouseEvent) {
         let (x, y) = self.at(&e);
         let plot = self.layout.with_value(|l| l.plot.clone());
-        if self.state(|s| s.live.locked) || self.band_at(x, y).is_some() || !plot.level_with(y) {
+        if e.alt_key() || self.state(|s| s.live.locked || s.sweeps()) || self.band_at(x, y).is_some() || !plot.level_with(y) {
             return;
         }
         let g = js::round((plot.db_at(y) - plot.centre) * 10.0) / 10.0;
@@ -272,6 +312,10 @@ impl Input {
 }
 
 impl State {
+    /// Dragging on the graph sweeps the tone. Only on the Tests tab, where the button for it is.
+    fn sweeps(&self) -> bool {
+        self.live.sweep && self.tab == "gen"
+    }
     fn toggle_curve(&mut self, curve: &Shown) {
         match curve {
             Shown::Bounds => self.show_bounds = !self.show_bounds,

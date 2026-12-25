@@ -129,7 +129,7 @@ input[type=range]:disabled{opacity:.4}
 .menu.up{bottom:46px;top:auto}
 .gcv{position:relative;flex:1;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.readout{position:absolute;right:20px;top:8px;color:var(--mut);font:400 11px var(--mono);pointer-events:none;opacity:0}
+.readout{position:absolute;right:20px;top:8px;color:var(--ink2);pointer-events:none;opacity:0}
 .setup{position:absolute;right:24px;top:12px;display:flex;align-items:center;gap:0;border:1px solid var(--hair2);background:var(--bg);white-space:nowrap}
 .setup[hidden]{display:none}
 .setup .st{display:flex;align-items:center;gap:8px;padding:6px 12px;border-left:1px solid var(--hair);color:var(--mut);font-size:12.5px;height:32px}
@@ -277,9 +277,9 @@ body.light .ovl{background:rgba(30,28,24,.38)}
 .steps li b{position:absolute;left:0;top:0;width:20px;height:20px;border:1px solid var(--hair2);display:flex;align-items:center;justify-content:center;font:400 11px var(--mono);color:var(--mut)}
 .steps li.done b{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .steps li>span{color:var(--ink)}.steps em{font-style:normal;color:var(--ink);font-weight:600}
-.mkrow{display:grid;grid-template-columns:44px 1fr auto auto;gap:6px;align-items:center}
+.mkrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mkrow label{flex:0 0 40px}.mkrow .fld{flex:1 1 86px}
 .mkrow label{color:var(--mut);font-size:12.5px}
-.mkrow .fld{min-width:0}.mkrow .fld input{width:50px}
+.mkrow .fld input{flex:1;width:0;min-width:0}.mkrow button{padding:0 9px}
 .qf{border-top:1px solid var(--hair2);padding-top:4px;margin:14px 0 10px}
 .qf .v{font-style:normal;color:var(--ink);font-weight:600;word-break:break-word}
 .chip2{height:24px!important;padding:0 9px!important;font-size:12px}
@@ -343,6 +343,11 @@ button.link:hover{color:var(--redtx)}
 @media (max-height:800px){.kn svg.dial{width:70px;height:78px}.kn .fld input{font-size:16px}}
 @media (max-width:1150px){.gbar{gap:6px;padding:0 12px 0 16px}}
 @media (max-width:1150px){.src{display:none}}
+/* the toolbar's room depends on the side panel's width too: its captions go before any control does */
+.graph{container-type:inline-size}
+@container (max-width:1100px){.gbar>.cap{display:none}}
+@container (max-width:900px){.gbar .cap,.src{display:none}}
+@container (max-width:760px){.gbar{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:8px}.gbar .grow{display:none}}
 .slot input.off{width:56px;font:400 12px var(--mono);text-align:right}
 
 /* row power key: lit when the band is on, struck through when it is off */
@@ -352,8 +357,11 @@ button.link:hover{color:var(--redtx)}
 .brow .sc{display:flex;align-items:center}
 .brow .stamp{margin-left:4px;margin-right:6px}
 .statusbar .mono{font:400 11px var(--mono);color:var(--ink2);padding:0 2px}
-/* dot-matrix status readout: the one place the display face appears */
-#apoText{font:800 13px/1 var(--dot);letter-spacing:0;word-spacing:-.2em}
+/* dot-matrix display: what the app is doing right now (also the state marks and the tone's label on the graph) */
+#apoText,.readout,.badge,#eaN{font:800 13px/1 var(--dot);letter-spacing:0;word-spacing:-.2em}
+.readout,#eaN{font-size:14px}
+/* the setup strip has the right corner */
+.gcv:has(.setup:not([hidden])) .readout{right:auto;left:64px;top:52px}
 @media (max-height:800px){.kn svg.dial{width:60px;height:67px}.editor{padding:10px 22px 10px}.ehead{margin-bottom:6px}.etypes{margin-bottom:2px}.kns{margin:4px 0 0}.ekeys{margin-top:6px}.bhead{padding:8px 22px 4px}}
 #pMove span{display:none}#pMove{width:30px;padding:0;justify-content:center}
 /* an update offer takes header room: the preamp slider steps aside (number and Auto stay) */

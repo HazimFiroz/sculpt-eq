@@ -1,6 +1,7 @@
 //! Drawing, in the same order as the JavaScript interface did it.
 
 use crate::dom::{self, Css};
+use crate::model::bands;
 use crate::model::curves::is_flat;
 use crate::model::eq::Band;
 use crate::model::state::{Slot, State};
@@ -21,7 +22,8 @@ const LINE: f64 = 20.0;
 
 const MONO: &str = "\"Martian Mono\",monospace";
 const SANS: &str = "\"Archivo\",sans-serif";
-const NARROW: &str = "\"Archivo Narrow\",\"Archivo\",sans-serif";
+/// The dot-matrix display face, for what the app is doing right now.
+const DOTS: &str = "\"Doto\",\"Martian Mono\",monospace";
 
 const TICKS: [u32; 31] = [
     20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000,
@@ -378,6 +380,14 @@ impl Painter<'_> {
         if let Some(f) = s.live.tone.filter(|f| *f > 0.0) {
             ctx.set_stroke_style_str(&ink.red);
             self.stroke(p.x(f), top, p.x(f), bottom);
+            // its frequency beside the line, on the side with room and below the marks and the setup strip
+            let label = bands::hz_label(f);
+            ctx.set_font(&format!("800 14px {DOTS}"));
+            ctx.set_fill_style_str(&ink.red_text);
+            ctx.set_text_align("left");
+            let w = self.width_of(&label);
+            let x = if p.x(f) + 10.0 + w > p.right() { p.x(f) - 8.0 - w } else { p.x(f) + 8.0 };
+            self.text(&label, x, top + 76.0);
         }
 
         let thick = or(s.line_width, 1.0);
@@ -616,7 +626,7 @@ impl Painter<'_> {
     /// In the top right corner: comparing slot B, editing locked.
     fn marks(&self) {
         let (s, ctx, right) = (self.s, &self.ctx, self.layout.plot.right());
-        ctx.set_font(&format!("600 11px {NARROW}"));
+        ctx.set_font(&format!("800 13px {DOTS}"));
         ctx.set_text_align("right");
         let slot = (s.live.slot == Slot::B).then_some((if s.cmp.flat { "LISTENING TO B · EQ OFF" } else { "EDITING B" }, &self.ink.red_text));
         let locked = s.live.locked.then_some(("EDITING LOCKED", &self.ink.muted));

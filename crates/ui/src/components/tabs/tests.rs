@@ -39,7 +39,7 @@ pub fn Tests() -> impl IntoView {
         <TestTone/>
         <h4>"Fix a resonance"</h4>
         <ol class="steps">
-            <li><b>"1"</b><span>"Play a tone above and move " <em>"Freq"</em> " until you hear the problem."</span></li>
+            <li><b>"1"</b><span>"Play a tone above and move " <em>"Freq"</em> ", or sweep across the graph, until you hear the problem."</span></li>
             <li>
                 <b>"2"</b>
                 <span>"Mark where the problem " <em>"starts"</em> " and " <em>"ends"</em> "."</span>
@@ -53,12 +53,17 @@ pub fn Tests() -> impl IntoView {
 
 #[component]
 fn TestTone() -> impl IntoView {
-    let tone = Tone::get();
+    let (session, tone) = (Session::get(), Tone::get());
+    let sweep = Memo::new(move |_| session.state.with(|s| s.live.sweep));
     let sound = Memo::new(move |_| tone.settings.get().sound);
     let side = Memo::new(move |_| tone.settings.get().side);
     let freq = Memo::new(move |_| tone.settings.get().freq);
     let level = Memo::new(move |_| tone.settings.get().level);
     let set_freq = move |f: f64| tone.glide(|t| t.freq = f.clamp(20.0, 20000.0));
+    let nudge = move |up: bool, fine: bool| {
+        let k = if fine { 1.001 } else { 1.005 };
+        set_freq(freq.get_untracked() * if up { k } else { 1.0 / k });
+    };
     let set_level = move |db: f64| tone.glide(|t| t.level = round(db).clamp(-70.0, -6.0));
     let choose_sound = move |e| {
         let v = event_target_value(&e);
@@ -86,7 +91,22 @@ fn TestTone() -> impl IntoView {
         <div class="frow">
             <label>"Freq"</label>
             <input
-                type="range" id="gFreq" min="0" max="1000" step="1" prop:value=move || round((freq.get() / 20.0).ln() / 1000f64.ln() * 1000.0).to_string()
+                type="range" id="gFreq" min="0" max="1000" step="any" title="Arrow keys and the mouse wheel move it in small steps, with Shift in very small ones"
+                prop:value=move || ((freq.get() / 20.0).ln() / 1000f64.ln() * 1000.0).to_string()
+                on:keydown=move |e| {
+                    let up = match e.key().as_str() {
+                        "ArrowRight" | "ArrowUp" => true,
+                        "ArrowLeft" | "ArrowDown" => false,
+                        _ => return,
+                    };
+                    e.prevent_default();
+                    nudge(up, e.shift_key());
+                }
+                on:wheel=move |e| {
+                    e.prevent_default();
+                    // Shift turns the wheel sideways
+                    nudge(e.delta_y() + e.delta_x() < 0.0, e.shift_key());
+                }
                 on:input=move |e| set_freq(20.0 * 1000f64.powf(event_target_value(&e).parse::<f64>().unwrap_or(0.0) / 1000.0))
             />
             <span class="fld">
@@ -116,7 +136,18 @@ fn TestTone() -> impl IntoView {
                 <Icon name=Signal::derive(move || if tone.playing.get() { "pause" } else { "play" })/>
                 {move || if tone.playing.get() { "Stop" } else { "Play" }}
             </button>
+            <button
+                class="key" id="gSweep" class:on=move || sweep.get() aria-pressed=move || sweep.get().to_string()
+                on:click=move |_| session.state.update(|s| s.live.sweep = !s.live.sweep)
+            >"Sweep on graph"</button>
         </div>
+        <p class="note">
+            {move || if sweep.get() {
+                "Drag across the graph to hear the tone move; it stops when you let go. Shift makes it finer. Press the button again or Esc to edit bands."
+            } else {
+                "You can also hold Alt and drag across the graph at any time to sweep the tone."
+            }}
+        </p>
     }
 }
 

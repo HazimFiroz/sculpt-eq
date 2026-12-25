@@ -105,6 +105,10 @@ impl ToneSettings {
     }
 }
 
+/// The time constant of fading in and out, in seconds, and when a fade is over.
+const FADE: f64 = 0.008;
+const FADED: Duration = Duration::from_millis(60);
+
 struct Player {
     ctx: AudioContext,
     level: GainNode,
@@ -115,7 +119,8 @@ impl Player {
     fn start(t: &ToneSettings) -> Result<Self, JsValue> {
         let ctx = AudioContext::new()?;
         let level = ctx.create_gain()?;
-        level.gain().set_value(t.gain());
+        level.gain().set_value(0.0); // fades in: sweeping starts and stops it all the time
+        level.gain().set_target_at_time(t.gain(), ctx.current_time(), FADE)?;
         let (mut sine, mut filters) = (None, Vec::new());
         if t.sound == Sound::Sine {
             let o = ctx.create_oscillator()?;
@@ -155,7 +160,14 @@ impl Player {
 }
 impl Drop for Player {
     fn drop(&mut self) {
-        let _ = self.ctx.close();
+        let _ = self.level.gain().set_target_at_time(0.0, self.ctx.current_time(), FADE);
+        let ctx = self.ctx.clone();
+        set_timeout(
+            move || {
+                let _ = ctx.close();
+            },
+            FADED,
+        );
     }
 }
 
@@ -200,6 +212,16 @@ impl Tone {
     }
     pub fn toggle(self) {
         if self.playing.get_untracked() { self.stop() } else { self.start() }
+    }
+    /// Start sweeping from this frequency. Full-band noise has none, so that becomes a sine.
+    pub fn sweep_from(self, f: f64) {
+        self.settings.update(|t| {
+            t.freq = f;
+            if t.sound == Sound::Pink {
+                t.sound = Sound::Sine;
+            }
+        });
+        self.start();
     }
     /// Another sound or side: a playing tone starts again.
     pub fn restart_with(self, f: impl FnOnce(&mut ToneSettings)) {

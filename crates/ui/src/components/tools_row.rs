@@ -22,6 +22,11 @@ pub fn ToolsRow() -> impl IntoView {
             </button>
             <button class="btn" id="gSquig" title="Browse a squig.link database" on:click=move |_| squig.open()><Icon name="plus"/>"squig.link"</button>
             <span class="grow"></span>
+            <Toggle
+                id="flatBtn" title="Flatten the target and show measurements relative to it" on=Memo::new(move |_| session.state.with(|s| s.flat && s.target.is_some()))
+                disabled=Signal::derive(move || session.state.with(|s| s.target.is_none())) text=Signal::derive(|| "Compensate")
+                press=move || session.change(|s| s.flat = !s.flat)
+            />
             <div class="nzg">
                 <span class="cap">"Normalise"</span>
                 <Normalise
@@ -217,7 +222,6 @@ fn ViewMenu(session: Session, overlay: Overlay) -> impl IntoView {
     let squig = Squig::get();
     let of = move |f: fn(&State) -> bool| Memo::new(move |_| session.state.with(f));
     let bounds = of(|s| s.fitting_bounds().is_some());
-    let has_target = of(|s| s.target.is_some());
     let smooth = Memo::new(move |_| session.state.with(|s| s.smooth.to_string()));
     let span = Memo::new(move |_| session.state.with(|s| js::round(s.range * 2.0)));
     let next_span = move |_| {
@@ -256,13 +260,6 @@ fn ViewMenu(session: Session, overlay: Overlay) -> impl IntoView {
                 <button class="btn" id="yScale" title="The total number of dB shown (Ctrl+wheel on the graph also works)" on:click=next_span>
                     {move || format!("{} dB", span.get())}
                 </button>
-            </div>
-            <div class="mrow">
-                <span>"Compensate for the target"</span>
-                <Toggle
-                    id="flatBtn" title="Flatten the target and show measurements relative to it" on=of(|s| s.flat && s.target.is_some())
-                    disabled=Signal::derive(move || !has_target.get()) press=move || session.change(|s| s.flat = !s.flat)
-                />
             </div>
             <div class="mrow">
                 <span>"Curve labels"</span>

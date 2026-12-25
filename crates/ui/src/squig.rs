@@ -500,8 +500,8 @@ impl Squig {
         let site = self.session.state.with_untracked(|s| s.site.clone());
         spawn_local(async move {
             let base = text_of(&site["base"]);
-            // a site remembered by an older version doesn't know its adjustments
-            let unknown = site.get("adjust").is_none();
+            // an older version may not have read or found the site's adjustments
+            let unknown = site["adjust"].is_null();
             let cfg = async { if unknown { site_config(&base).await } else { None } };
             let (points, cfg) = join(download_target(&site, &name), cfg).await;
             if let Some(cfg) = cfg {

@@ -319,9 +319,14 @@ fn modern_adjustments(t: &Value) -> Option<SiteAdjust> {
 }
 /// The usual graph tool's `tiltableTargets`, `default_*` and `harmanFilters`.
 fn usual_adjustments(cfg: &str) -> Option<SiteAdjust> {
-    let targets = names(value_of(cfg, "tiltableTargets"));
+    let mut targets = names(value_of(cfg, "tiltableTargets"));
     if targets.is_empty() {
         return None;
+    }
+    // some sites show targets under other names and list them here by those, but the app knows them by their files
+    if let Some(Value::Object(shown)) = value_of(cfg, "customTargetDispNames") {
+        let files: Vec<String> = shown.iter().filter(|(_, name)| name.as_str().is_some_and(|n| targets.iter().any(|t| t == n))).map(|(file, _)| file.clone()).collect();
+        targets.extend(files);
     }
     let default = |k: &str| value_of(cfg, &format!("default_{k}"));
     let mut f = Adjust::default().f;
@@ -383,7 +388,21 @@ const harmanFilters = [
         json!(a.v)
     }
 
-    // the same cases as scripts/target-adjust.mjs, which checks the curves too
+    #[test]
+    fn targets_shown_under_other_names() {
+        let cfg = r#"const customTargetDispNames = {
+            "AB-1": "Average (AB-1)", // shown name
+            "Average Two": "Average (Two)",
+            "Other": "Other one",
+        }
+        const default_bass_shelf = 8, default_tilt = -0.4, default_ear = 0, tiltableTargets = ["Average (AB-1)", "Average (Two)", "Plain"];"#;
+        let want = json!({ "tilt": -0.4, "bass": 8.0 });
+        for name in ["AB-1", "AB-1 Target", "Average Two", "Average (AB-1)", "Plain"] {
+            assert_eq!(v(&target(cfg, name)), want, "{name}");
+        }
+        assert_eq!(target(cfg, "Other"), Adjust::default());
+    }
+
     #[test]
     fn the_usual_graph_tool() {
         let a = target(FULL, "Δ One DF Target");
