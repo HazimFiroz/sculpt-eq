@@ -59,7 +59,7 @@ npm install
 npm start
 ```
 
-or double-click `start.bat`. `npm run start:test` starts a copy with its own data that writes to a scratch folder instead of Equalizer APO. `npm test` runs the Rust tests.
+or double-click `start.bat`. `npm run start:test` starts a copy with its own data that writes to a scratch folder instead of Equalizer APO. `npm test` builds the interface and runs the Rust tests; the app's own tests need the built interface in `ui-dist/`.
 
 ## Build the installer
 

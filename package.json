@@ -10,7 +10,7 @@
     "start": "tauri dev",
     "start:test": "tauri dev --config src-tauri/tauri.test.conf.json",
     "dist": "node scripts/dist.mjs",
-    "test": "cargo test --workspace"
+    "test": "npm run ui && cargo test --workspace"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"
