@@ -123,6 +123,10 @@ pub struct Target {
     pub data: Vec<f64>,
     #[serde(default)]
     pub adj: Adjust,
+    /// Set when the target is another headphone: where it can be downloaded again, as in a preset's `for.curves`. An
+    /// empty object if that isn't known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone: Option<Value>,
 }
 /// What is applied to a target before anything uses it, the same as on squig.link: a tilt and a few filters.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

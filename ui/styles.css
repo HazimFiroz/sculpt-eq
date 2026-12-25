@@ -306,6 +306,7 @@ body.light .ovl{background:rgba(30,28,24,.38)}
 .set .note{max-width:66ch}
 .sqlist{max-height:300px;overflow:auto;border:1px solid var(--hair2);margin:8px 0}
 .sqrow{padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--hair)}.sqrow:hover{background:var(--bg2)}
+.sqrow{display:flex;align-items:center;gap:6px}.sqrow .aim{margin-left:auto;height:22px;padding:0 8px;font-size:11.5px;color:var(--mut);flex:none}.sqrow .aim:hover{color:var(--ink)}
 .sqrow span{color:var(--mut);font-size:12px}.sqrow b{font-weight:600}.sqmore{padding:8px 10px;color:var(--mut);font-size:12.5px}
 .sqtg,.sqdbs,.sqrecent{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}
 .sqtg label,.sqdbs label,.sqrecent label{font:600 11px/1 var(--cap);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-right:6px}

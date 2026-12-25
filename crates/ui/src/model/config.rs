@@ -213,6 +213,13 @@ pub struct Phone {
     /// What a search looks in.
     pub search: String,
 }
+impl Phone {
+    /// With the variant, as its curves are named.
+    pub fn full_title(&self) -> String {
+        let variant = self.variant.strip_prefix('(').and_then(|v| v.strip_suffix(')')).unwrap_or(&self.variant);
+        if variant.is_empty() { self.title.clone() } else { format!("{} ({variant})", self.title) }
+    }
+}
 /// The entries of a phone book, each file once.
 pub fn phones(book: &Value) -> Vec<Phone> {
     let mut all: Vec<Phone> = Vec::new();

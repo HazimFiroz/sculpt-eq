@@ -25,6 +25,20 @@ fn unique(all: impl Iterator<Item = String>) -> Vec<String> {
     out
 }
 
+impl Meas {
+    /// Where it can be downloaded again: its `site` and `item` there.
+    pub fn download(&self) -> Option<Value> {
+        let (base, item) = (self.src.as_ref().filter(|s| !s.is_empty())?, self.extra.get("item").filter(|i| i.is_object())?);
+        let mut site = Map::from_iter([("base".into(), json!(base)), ("name".into(), json!(self.src_name))]);
+        for k in ["dir", "sides", "nSamples"] {
+            if let Some(v) = self.extra.get("site").and_then(|s| s.get(k)) {
+                site.insert(k.into(), v.clone());
+            }
+        }
+        Some(json!({ "site": site, "item": item }))
+    }
+}
+
 impl State {
     fn shown(&self) -> impl Iterator<Item = &Meas> {
         self.meas.iter().filter(|m| m.on)
@@ -42,19 +56,13 @@ impl State {
         let src = unique(self.shown().filter_map(|m| known(&m.src_name).or_else(|| known(&m.src))));
         let (mut seen, mut curves) = (Vec::new(), Vec::new());
         for m in self.shown() {
-            let (Some(base), Some(item)) = (known(&m.src), m.extra.get("item").filter(|i| i.is_object())) else { continue };
-            let key = (base.clone(), item["file"].clone());
+            let Some(curve) = m.download() else { continue };
+            let key = (curve["site"]["base"].clone(), curve["item"]["file"].clone());
             if seen.contains(&key) {
                 continue;
             }
             seen.push(key);
-            let mut site = Map::from_iter([("base".into(), json!(base)), ("name".into(), json!(m.src_name))]);
-            for k in ["dir", "sides", "nSamples"] {
-                if let Some(v) = m.extra.get("site").and_then(|s| s.get(k)) {
-                    site.insert(k.into(), v.clone());
-                }
-            }
-            curves.push(json!({ "site": site, "item": item }));
+            curves.push(curve);
         }
         json!({ "names": names, "src": src, "curves": curves })
     }
@@ -68,6 +76,9 @@ impl State {
             let mut aim = json!({ "name": t.name, "v": t.adj.v });
             if let Some(hz) = &t.adj.hz {
                 aim["hz"] = json!(hz);
+            }
+            if let Some(phone) = t.phone.as_ref().filter(|p| p["item"].is_object()) {
+                aim["phone"] = phone.clone();
             }
             p.insert("target".into(), aim);
         }
@@ -182,6 +193,26 @@ mod tests {
         assert!(!s.has_headphone_of(&p));
         assert!(s.show_headphone_of(&p).is_empty());
         assert_eq!(on(&s), [true, true]);
+    }
+
+    #[test]
+    fn another_headphone_as_the_target() {
+        let m = |name: &str, level: f64| Meas {
+            name: name.into(), src: Some("x".into()), on: true, data: vec![level; sculpt_dsp::grid::NG],
+            extra: Map::from_iter([("item".into(), json!({ "file": name }))]), ..Meas::default()
+        };
+        let mut s = State::first_run();
+        s.meas = vec![m("Alpha L", 0.0), m("Beta L", 3.0), m("Beta R", 3.0)];
+        let (data, from) = (s.meas[1].data.clone(), s.meas[1].download().unwrap());
+        s.aim_for_headphone("Beta", &[&data, &data], from.clone());
+        assert_eq!(s.meas.iter().map(|m| m.on).collect::<Vec<_>>(), [true, false, false]);
+        assert!((s.target.as_ref().unwrap().data[0] - 3.0).abs() < 1e-9);
+        // it is kept with the preset and the session
+        let mut all = Presets::new();
+        s.save_preset(&mut all, "P");
+        assert_eq!(all["P"]["target"]["phone"], from);
+        assert_eq!(all["P"]["for"]["names"], json!(["Alpha"]));
+        assert_eq!(State::from_saved(s.to_saved().as_object()).target.unwrap().phone, Some(from));
     }
 
     #[test]

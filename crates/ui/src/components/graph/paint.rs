@@ -248,13 +248,6 @@ impl Painter<'_> {
         self.ctx.line_to(x1, y1);
         self.ctx.stroke();
     }
-    /// A grid line of single dots, `gap` px apart.
-    fn dots(&self, x0: f64, y0: f64, x1: f64, y1: f64, gap: f64) {
-        self.ctx.set_stroke_style_str(&self.ink.dim);
-        self.dash(&[1.0, gap - 1.0]);
-        self.stroke(x0, y0, x1, y1);
-        self.dash(&[]);
-    }
     fn text(&self, t: &str, x: f64, y: f64) {
         let _ = self.ctx.fill_text(t, x, y);
     }
@@ -289,7 +282,7 @@ impl Painter<'_> {
 
     fn scales(&self) {
         let (ctx, p, ink) = (&self.ctx, &self.layout.plot, &self.ink);
-        // horizontal grid, dB scale and its calibration ticks
+        // the centre line, dB scale and its calibration ticks
         ctx.set_font(&format!("400 10px {MONO}"));
         ctx.set_line_width(1.0);
         ctx.set_fill_style_str(&ink.muted);
@@ -302,8 +295,6 @@ impl Painter<'_> {
             if k == 0 {
                 ctx.set_stroke_style_str(&ink.grid0);
                 self.stroke(PAD_L, y, p.right(), y);
-            } else {
-                self.dots(PAD_L, y, p.right(), y, 6.0);
             }
             self.text(&db_label(g, p.centre), PAD_L - 10.0, y + 3.5);
         }
@@ -315,7 +306,7 @@ impl Painter<'_> {
             g += 1.0;
         }
 
-        // frequency grid, ruler calibration and labels (minor labels only when zoomed in, and none that would collide)
+        // ruler calibration and labels (minor labels only when zoomed in, and none that would collide)
         let ruler = p.h - RULER;
         ctx.set_stroke_style_str(&ink.hair);
         self.stroke(PAD_L, ruler + 0.5, p.right(), ruler + 0.5);
@@ -328,7 +319,6 @@ impl Painter<'_> {
                 continue;
             }
             let (x, major) = (crisp(p.x(hz)), MAJORS.contains(&f));
-            self.dots(x, PAD_T, x, p.bottom(), if major { 3.0 } else { 6.0 });
             ctx.set_stroke_style_str(if major { &ink.muted } else { &ink.dim });
             self.stroke(x, ruler, x, ruler + if major { 8.0 } else { 4.0 });
             let label = hz_label(f);
@@ -585,17 +575,22 @@ impl Painter<'_> {
         if entries.is_empty() {
             return;
         }
-        let rows = entries.len() as f64;
-        let row_width = |(e, w): &(Entry, f64)| if e.line == Line::None { 0.0 } else { 22.0 } + w + if e.action.as_ref().is_some_and(|a| a.2) { 22.0 } else { 0.0 };
-        let widest = entries.iter().map(row_width).fold(f64::NEG_INFINITY, f64::max);
-        let top = p.bottom() - 12.0 - (rows - 1.0) * LINE;
-        self.tint(&ink.back, 0.86, |c| c.fill_rect(PAD_L + 8.0, top - 15.0, widest + 16.0, rows * LINE + 6.0));
+        let top = p.bottom() - 12.0 - (entries.len() - 1) as f64 * LINE;
+        ctx.set_line_join("round");
 
         let mut names = Vec::new();
         for (i, (e, w)) in entries.into_iter().enumerate() {
             let (x, y) = (PAD_L + 16.0, top + i as f64 * LINE);
             let text_x = if e.line == Line::None { x } else { x + 22.0 };
             let hovered = e.action.is_some() && hover == Some(names.len());
+            // no backing: curves stop just short of the letters and of the line sample
+            ctx.set_stroke_style_str(&ink.back);
+            ctx.set_line_width(5.0);
+            let _ = ctx.stroke_text(&e.text, text_x, y);
+            if e.line != Line::None {
+                ctx.set_line_width(8.0);
+                self.stroke(x - 3.0, y - 4.0, x + 17.0, y - 4.0);
+            }
             ctx.set_global_alpha(if e.shown { 1.0 } else { 0.4 });
             if e.line != Line::None {
                 ctx.set_stroke_style_str(&e.colour);
@@ -616,6 +611,9 @@ impl Painter<'_> {
             let Some((curve, label, removable)) = e.action else { continue };
             if removable {
                 let (cx, cy) = (text_x + w + 12.0, y - 4.0);
+                ctx.set_global_alpha(1.0);
+                ctx.set_fill_style_str(&ink.back);
+                ctx.fill_rect(cx - 5.0, cy - 5.0, 10.0, 10.0);
                 ctx.set_global_alpha(if hovered { 1.0 } else { 0.4 });
                 ctx.set_stroke_style_str(&ink.ink);
                 ctx.set_line_width(1.2);

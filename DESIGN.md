@@ -192,7 +192,7 @@ The Settings accent picker replaces the four accent tokens (`--red`, `--redtx`, 
 ### Named Rules
 **The One Signal Rule.** One accent colour exists at a time, and it means "pressable or active". If something red is neither, it is wrong.
 
-**The Readable Curves Rule.** Measurement curves must stay distinguishable at a glance: L and R take two scheme colours at 1.5px, the target is dotted ash at 1.4px (2 on, 4 off), the result is heavy bone at 2.6px, and the EQ is red (2.2px alone, 1.2px under a result line). The curve-thickness setting (0.5 to 3×) scales every one of these. The legend is a vertical list in the bottom-left corner of the plot on a flat backing. A new curve type gets a new line form before it gets a new colour.
+**The Readable Curves Rule.** Measurement curves must stay distinguishable at a glance: L and R take two scheme colours at 1.5px, the target is dotted ash at 1.4px (2 on, 4 off), the result is heavy bone at 2.6px, and the EQ is red (2.2px alone, 1.2px under a result line). The curve-thickness setting (0.5 to 3×) scales every one of these. The legend is a vertical list in the bottom-left corner of the plot, straight on the graph: a 2.5px outline in the graph's own colour keeps curves off the letters, never a box. A new curve type gets a new line form before it gets a new colour.
 
 **The Ash Floor Rule.** Text is never set lighter than Ash (Paper Ash on light). Smoke is for marks, not words.
 
@@ -219,7 +219,7 @@ The body runs tabular figures (`font-variant-numeric: tabular-nums`) so columns 
 ### Named Rules
 **The Numbers-Only Mono Rule.** Martian Mono is for numbers and data, never for words, headings or buttons. If a string would read the same in a sentence, it is set in Archivo.
 
-**The Dot Display Rule.** Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values. Scales are dots too: the graph's grid, the dial rings, the sliders and the waveform over the tabs.
+**The Dot Display Rule.** Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values. The graph has no grid lines, only the centre line and the ticks on its scales. Other scales are dots: the dial rings, the sliders and the waveform over the tabs.
 
 ## Layout
 

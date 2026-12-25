@@ -33,7 +33,21 @@ pub fn SquigBrowser(squig: Squig) -> impl IntoView {
         let row = |p: &Phone| {
             let (p, title) = (p.clone(), p.title.clone());
             let variant = Some(p.variant.clone()).filter(|v| !v.is_empty()).map(|v| view! { " " <span>{v}</span> });
-            view! { <div class="sqrow" on:click=move |_| squig.add_phone(p.clone())><b>{title}</b>{variant}</div> }
+            let (own, add) = (p.clone(), p);
+            let pick = move |_| if squig.aiming.get_untracked() { squig.aim_for_phone(add.clone()) } else { squig.add_phone(add.clone()) };
+            let aim = move || (!squig.aiming.get()).then(|| {
+                let p = own.clone();
+                view! {
+                    <button
+                        class="aim" title="Make this headphone the target, to EQ yours to sound like it"
+                        on:click=move |e| {
+                            e.stop_propagation();
+                            squig.aim_for_phone(p.clone());
+                        }
+                    >"Use as target"</button>
+                }
+            });
+            view! { <div class="sqrow" on:click=pick><b>{title}</b>{variant}{aim}</div> }
         };
         view! {
             {hits.into_iter().take(MOST_ROWS).map(row).collect_view()}
@@ -49,6 +63,9 @@ pub fn SquigBrowser(squig: Squig) -> impl IntoView {
         (!all.is_empty()).then(|| view! { <label>"TARGETS"</label> {all.into_iter().map(|t| button(t.name)).collect_view()} })
     };
     view! {
+        <Show when=move || squig.aiming.get()>
+            <p>"Auto-EQ will make your headphone sound like the one you pick. Both should be from the same database, so stay on this one."</p>
+        </Show>
         <p>
             "Type a site's name (for example " <code>"kr0mka"</code> ", or " <code>"aden headphones"</code>
             " for a specific database), or paste its address."

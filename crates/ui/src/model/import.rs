@@ -1,6 +1,7 @@
 //! Turning files into measurements, targets and filters.
 
 use super::eq::Band;
+use super::js::text_of;
 use super::state::{Adjust, Edit, Meas, State, Target};
 use sculpt_dsp::{apo, grid};
 use serde_json::{json, Value};
@@ -76,7 +77,16 @@ impl State {
         self.meas.push(m);
     }
     pub fn set_target(&mut self, name: &str, points: &[(f64, f64)], adj: Adjust) {
-        self.target = Some(Target { off: 0.0, name: name.into(), data: grid::grid_from_pts(points), adj });
+        self.target = Some(Target { off: 0.0, name: name.into(), data: grid::grid_from_pts(points), adj, phone: None });
+        self.show_target = true;
+    }
+    /// Aim for another headphone: the average of its sides. Its own curves are hidden, as Auto-EQ corrects what is shown.
+    pub fn aim_for_headphone(&mut self, name: &str, sides: &[&[f64]], from: Value) {
+        let site = text_of(&from["site"]["base"]);
+        for m in self.meas.iter_mut().filter(|m| m.base_name() == name && m.src.as_deref().unwrap_or("") == site) {
+            m.on = false;
+        }
+        self.target = Some(Target { off: 0.0, name: name.into(), data: grid::amp_avg(sides), adj: Adjust::default(), phone: Some(from) });
         self.show_target = true;
     }
 

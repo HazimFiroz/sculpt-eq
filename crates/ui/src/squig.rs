@@ -125,6 +125,13 @@ impl Database {
             samples: v["nSamples"].as_u64().unwrap_or(0) as u32,
         }
     }
+    /// The headphone as a preset remembers it.
+    fn preset_curve(&self, p: &Phone) -> Value {
+        json!({
+            "site": { "base": self.base, "name": self.name, "dir": self.dir, "sides": self.sides, "nSamples": self.samples },
+            "item": { "file": p.file, "name": p.name, "title": p.title, "variant": p.variant },
+        })
+    }
     fn origin_of(&self, p: &Phone) -> Origin {
         Origin {
             base: self.base.clone(),
@@ -153,8 +160,7 @@ async fn download(db: &Database, p: &Phone) -> Download {
     let mut out = Download::default();
     let several = db.sides.len() > 1;
     let url = |file: String| resolve(&format!("{}{}", db.dir, file), &db.base).map(|u| u.href());
-    let variant = p.variant.strip_prefix('(').and_then(|v| v.strip_suffix(')')).unwrap_or(&p.variant);
-    let title = if variant.is_empty() { p.title.clone() } else { format!("{} ({variant})", p.title) };
+    let title = p.full_title();
     for side in &db.sides {
         let mut found = Vec::new();
         // the numbered samples, or without any the file without a number
@@ -238,6 +244,8 @@ pub struct Squig {
     pub databases: RwSignal<Vec<String>>,
     pub database: RwSignal<Option<String>>,
     pub status: RwSignal<String>,
+    /// The dialog was opened to pick a headphone to match, not to add one.
+    pub aiming: RwSignal<bool>,
     pub sites: RwSignal<Arc<Vec<KnownSite>>>,
     open: StoredValue<Database>,
     /// The number of the latest load: a newer one makes older ones give up.
@@ -260,6 +268,7 @@ impl Squig {
             databases: RwSignal::default(),
             database: RwSignal::default(),
             status: RwSignal::default(),
+            aiming: RwSignal::default(),
             sites: RwSignal::default(),
             open: StoredValue::default(),
             load: StoredValue::default(),
@@ -274,11 +283,23 @@ impl Squig {
     }
 
     pub fn open(self) {
+        self.show(false);
+    }
+    /// Pick a headphone to match, on the site the shown one was measured on.
+    pub fn open_to_aim(self) {
+        let site = self.session.state.with_untracked(|s| s.meas.iter().find(|m| m.on).and_then(|m| m.src.clone()));
+        if let Some(site) = site.filter(|s| !s.is_empty()) {
+            self.last.set_value(site);
+        }
+        self.show(true);
+    }
+    fn show(self, aiming: bool) {
+        self.aiming.set(aiming);
         self.address.set(self.last.get_value());
         self.search.set(String::new());
         self.databases.set(Vec::new());
         let dialog = Dialog {
-            title: "squig.link database".into(),
+            title: if aiming { "Pick a headphone to match" } else { "squig.link database" }.into(),
             body: (move || view! { <SquigBrowser squig=self/> }).into(),
             buttons: vec![cancel("Close")],
             wide: true,
@@ -453,6 +474,70 @@ impl Squig {
             self.session.change(|s| add_curves(s, &got.curves, db.origin_of(&p)));
         });
     }
+    /// Download a headphone from the open database and make it the target.
+    pub fn aim_for_phone(self, p: Phone) {
+        let (db, aiming) = (self.open.get_value(), self.aiming.get_untracked());
+        spawn_local(async move {
+            let from = db.preset_curve(&p);
+            if !self.same_rig(&p.full_title(), &from).await {
+                return;
+            }
+            // picking was all the dialog was opened for
+            if aiming {
+                self.overlay.answer("");
+            }
+            let say = move |t: String| if aiming { self.overlay.toast(t) } else { self.status.set(t) };
+            say(format!("Loading {}…", p.title));
+            say(match self.download_aim(&db, &p, from).await {
+                Some(next) => next,
+                None => format!("Could not download {}", p.title),
+            });
+        });
+    }
+    /// Returns what to do next.
+    async fn download_aim(self, db: &Database, p: &Phone, from: Value) -> Option<String> {
+        let sides: Vec<_> = download(db, p).await.curves.iter().map(|c| grid::grid_from_pts(&c.points)).collect();
+        (!sides.is_empty()).then(|| self.aim(&p.full_title(), &sides, from))
+    }
+    fn aim(self, name: &str, sides: &[Vec<f64>], from: Value) -> String {
+        self.session.change(|s| s.aim_for_headphone(name, &sides.iter().map(Vec::as_slice).collect::<Vec<_>>(), from));
+        let ready = self.session.state.with_untracked(|s| s.meas.iter().any(|m| m.on));
+        format!("The target is now {name}. {}", if ready { "Press Auto-EQ to match it." } else { "Now add the headphone you use." })
+    }
+    /// Make a headphone on the graph the target.
+    pub fn aim_for_loaded(self, i: usize) {
+        let Some((name, sides, from)) = self.session.state.with_untracked(|s| {
+            let members = s.headphones(false).into_iter().find(|g| g.contains(&i))?;
+            let m = &s.meas[i];
+            let empty = json!({ "site": { "base": m.src.clone().unwrap_or_default() } });
+            Some((m.base_name().to_string(), members.iter().map(|&i| s.meas[i].data.clone()).collect::<Vec<_>>(), m.download().unwrap_or(empty)))
+        }) else {
+            return;
+        };
+        spawn_local(async move {
+            if self.same_rig(&name, &from).await {
+                self.overlay.toast(self.aim(&name, &sides, from));
+            }
+        });
+    }
+    /// Asks before matching a headphone measured on another rig than the shown one. `false` if the user cancels.
+    async fn same_rig(self, name: &str, from: &Value) -> bool {
+        let base = text_of(&from["site"]["base"]);
+        let own = self.session.state.with_untracked(|s| {
+            s.meas.iter().find(|m| m.on && m.base_name() != name && m.src.as_deref().unwrap_or("") != base).map(|m| m.base_name().to_string())
+        });
+        let Some(own) = own else { return true };
+        let name = name.to_string();
+        let body = move || view! {
+            <p>
+                <b>{name.clone()}</b>" and "<b>{own.clone()}</b>
+                " come from different databases, so they may have been measured on different rigs. The EQ would also correct the difference between the rigs, which you don't hear."
+            </p>
+            <p>"For a good match, pick both from the same database."</p>
+        };
+        let buttons = vec![cancel("Cancel"), choice("Use it anyway", "use")];
+        self.overlay.ask(Dialog { title: "Different measurement rig".into(), body: body.into(), buttons, ..Dialog::default() }).await.is_some()
+    }
     async fn ask_about_rigs(self, p: &Phone, db: &Database, (src, name): (Option<String>, Option<String>)) -> Option<String> {
         let (title, here) = (p.title.clone(), db.name.clone().unwrap_or_default());
         let there = src.filter(|s| !s.is_empty()).map(|s| name.filter(|n| !n.is_empty()).unwrap_or(s));
@@ -573,8 +658,15 @@ impl Squig {
         };
         // the preset's own target, or else the current one if this site has it too; an imported target stays
         let own = preset["target"]["name"].as_str().filter(|t| offers(&site, t));
-        let from_before = now.as_deref().filter(|t| moved && offers(&before, t));
+        let phone = &preset["target"]["phone"];
+        let other_rig = self.session.state.with_untracked(|s| s.target.as_ref().and_then(|t| t.phone.as_ref()).is_some_and(|p| p["site"]["base"] != base.as_str()));
+        let from_before = now.as_deref().filter(|t| moved && offers(&before, t) || other_rig);
         let wanted = own.or(from_before.filter(|t| offers(&site, t)));
+        let sides = if phone["item"].is_object() && now.as_deref() != preset["target"]["name"].as_str() {
+            download(&Database::saved(&phone["site"]), &saved_phone(&phone["item"])).await.curves
+        } else {
+            Vec::new()
+        };
         let points = match wanted {
             Some(t) if moved || now.as_deref() != Some(t) => download_target(&site, t).await,
             _ => None,
@@ -583,9 +675,15 @@ impl Squig {
         if self.session.state.with_untracked(|s| s.preset != name || s.site["base"] != before["base"]) {
             return;
         }
-        let gone = from_before.is_some() && points.is_none();
+        let gone = from_before.is_some() && points.is_none() && sides.is_empty() && !phone["item"].is_object();
         self.session.change(|s| {
             s.site = site.clone();
+            if !sides.is_empty() {
+                let sides: Vec<_> = sides.iter().map(|c| grid::grid_from_pts(&c.points)).collect();
+                s.aim_for_headphone(&text_of(&preset["target"]["name"]), &sides.iter().map(Vec::as_slice).collect::<Vec<_>>(), phone.clone());
+                s.target.iter_mut().for_each(|t| t.adj.set(&preset["target"]));
+                return;
+            }
             if let (Some(t), Some(points)) = (wanted, &points) {
                 let mut adj = Adjust::for_target(s.site_adjust().as_ref(), t);
                 if own.is_some() {
@@ -613,8 +711,7 @@ impl Squig {
         self.overlay.toast(format!("Loading {}…", text_of(&made_for["names"][0])));
         let mut all = Vec::new();
         for c in &curves {
-            let text = |k: &str| text_of(&c["item"][k]);
-            let p = Phone { file: text("file"), name: text("name"), title: text("title"), variant: text("variant"), search: String::new() };
+            let p = saved_phone(&c["item"]);
             let db = Database::saved(&c["site"]);
             // as saved, so that saving the preset again gives the same
             let known = |v: &Value, keys: &[&str]| keys.iter().filter_map(|k| Some((k.to_string(), v.get(k)?.clone()))).collect::<Map<_, _>>();
@@ -634,6 +731,10 @@ impl Squig {
     }
 }
 
+fn saved_phone(item: &Value) -> Phone {
+    let text = |k: &str| text_of(&item[k]);
+    Phone { file: text("file"), name: text("name"), title: text("title"), variant: text("variant"), search: String::new() }
+}
 fn add_curves(s: &mut State, curves: &[Curve], from: Origin) {
     for c in curves {
         s.add_meas(&c.name, &c.points, &c.channel, Some(from.clone()));

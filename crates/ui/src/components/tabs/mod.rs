@@ -8,6 +8,7 @@ mod tests;
 mod tone;
 
 pub use chain::reload_impulse_response;
+pub use curves::AnotherHeadphone;
 pub use tests::Fix;
 
 use crate::session::Session;

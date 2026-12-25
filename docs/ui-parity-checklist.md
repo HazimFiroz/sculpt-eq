@@ -260,6 +260,12 @@ Both interfaces were compared automatically (page structure, screenshots, saved 
 - [ ] **(quiet)** Moving the strength slider after a fit re-fits from the EQ as it was before that fit, 60 ms after the last movement, without adding undo steps.
 - [ ] **(quiet)** If the EQ was edited by hand since, it doesn't, and says so.
 
+## 13a. Another headphone as the target
+- [ ] Picked with "Another headphone…" (under the graph, in the Target section and in Auto-EQ step 2), with "Use as target" in the browser, or with the crosshair on a curve. The first opens the browser on the shown headphone's own database.
+- [ ] The target is the average of its sides, and its own curves are hidden. Auto-EQ, Compensate, offset and adjustments work as with any target.
+- [ ] A headphone from another database than the shown one asks first.
+- [ ] It is saved with the session, and with presets, which download it again.
+
 ## 14. squig.link browser
 
 ### Finding a site

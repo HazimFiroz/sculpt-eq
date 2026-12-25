@@ -1,7 +1,8 @@
+use super::tabs::AnotherHeadphone;
 use crate::{model::state::State, session::Session, squig::Squig};
 use leptos::prelude::*;
 
-/// The targets of the last squig.link site, by group, under the graph.
+/// The targets of the last squig.link site, by group, under the graph. Another headphone can be the target too.
 #[component]
 pub fn TargetStrip() -> impl IntoView {
     let (session, squig) = (Session::get(), Squig::get());
@@ -27,5 +28,12 @@ pub fn TargetStrip() -> impl IntoView {
         };
         names.into_iter().map(group).collect_view()
     };
-    view! { <div class="tgtstrip" id="tgtStrip" style:display=move || if targets.with(Vec::is_empty) { "none" } else { "" }>{groups}</div> }
+    let phone = Memo::new(move |_| session.state.with(|s| s.target.as_ref().filter(|t| t.phone.is_some()).map(|t| t.name.clone())));
+    let phones = move || {
+        let current = phone.get().map(|name| view! {
+            <button class="on" title="Stop aiming for this headphone" on:click=move |_| session.change(|s| s.target = None)>{name}</button>
+        });
+        view! { <div class="tg"><label>"MATCH A HEADPHONE:"</label>{current}<AnotherHeadphone/></div> }
+    };
+    view! { <div class="tgtstrip" id="tgtStrip" style:display=move || if targets.with(Vec::is_empty) && phone.with(Option::is_none) { "none" } else { "" }>{groups}{phones}</div> }
 }

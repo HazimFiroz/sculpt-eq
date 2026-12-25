@@ -12,6 +12,7 @@ pub fn Curves() -> impl IntoView {
     let count = Memo::new(move |_| session.state.with(|s| s.meas.len()));
     let several = Memo::new(move |_| session.state.with(|s| s.headphones(true).len() > 1));
     let has_target = Memo::new(move |_| session.state.with(|s| s.target.is_some()));
+    let to_headphone = Memo::new(move |_| session.state.with(|s| s.target.as_ref().is_some_and(|t| t.phone.is_some())));
     view! {
         <h4>"Curves"</h4>
         <Show when=move || several.get()>
@@ -35,10 +36,24 @@ pub fn Curves() -> impl IntoView {
         <h4>"Target"</h4>
         <div id="tRow">
             <Show when=move || has_target.get() fallback=|| view! { <p class="note">"No target loaded."</p> }><TargetRow/></Show>
-            <div class="frow"><button id="tFile" on:click=move |_| pick(session, overlay, Kind::Target)>"Import target…"</button></div>
+            <div class="frow"><button id="tFile" on:click=move |_| pick(session, overlay, Kind::Target)>"Import target…"</button><AnotherHeadphone/></div>
+            <Show when=move || to_headphone.get()>
+                <p class="note">"Above about 8 kHz a measurement depends on fit and on the ear, so an exact match there may not sound closer. To leave the treble alone, lower the upper limit in Auto-EQ's options."</p>
+            </Show>
         </div>
         <div id="tAdj"><Show when=move || has_target.get()><TargetAdjust/></Show></div>
         <QuickFit/>
+    }
+}
+
+/// Match another headphone instead of a target curve.
+#[component]
+pub fn AnotherHeadphone() -> impl IntoView {
+    let squig = Squig::get();
+    view! {
+        <button class="tphone" title="EQ your headphone to sound like another one from the same database" on:click=move |_| squig.open_to_aim()>
+            "Another headphone…"
+        </button>
     }
 }
 
@@ -92,7 +107,7 @@ fn row(s: &State, i: usize) -> Option<Row> {
 
 #[component]
 fn Curve(i: usize) -> impl IntoView {
-    let (session, light) = (Session::get(), Theme::get().light);
+    let (session, squig, light) = (Session::get(), Squig::get(), Theme::get().light);
     let row = Memo::new(move |_| session.state.with(|s| row(s, i)).unwrap_or_default());
     let change = move |f: &dyn Fn(&mut Meas)| session.change(|s| s.meas.get_mut(i).into_iter().for_each(f));
     let part = move |f: fn(&Row) -> bool| Memo::new(move |_| row.with(f));
@@ -126,6 +141,7 @@ fn Curve(i: usize) -> impl IntoView {
                 <Offset value=Signal::derive(move || row.with(|r| r.off)) set=move |v| change(&|m| m.off = v)/>
                 <Lamp icon="eye" title="Show or hide" on=part(|r| r.on) press=move || change(&|m| m.on = !m.on)/>
                 <Lamp icon="wave" title="Show with EQ applied" on=part(|r| r.res) press=move || change(&|m| m.res = !m.res)/>
+                <button class="ibtn sm" title="Use as target: EQ another headphone to sound like this one" on:click=move |_| squig.aim_for_loaded(i)><Icon name="aim"/></button>
                 <Remove title="Remove" press=remove/>
             </span>
             {note}

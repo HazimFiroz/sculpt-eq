@@ -1,4 +1,4 @@
-use super::Check;
+use super::{curves::AnotherHeadphone, Check};
 use crate::audio::Tone;
 use crate::components::{ear_match, icon::Icon, num_field::Field};
 use crate::files::{auto_eq, clear_eq, export, fit_again, pick, Kind};
@@ -11,7 +11,7 @@ use leptos::prelude::*;
 #[component]
 pub fn QuickFit() -> impl IntoView {
     let (session, overlay, squig, tone) = (Session::get(), Overlay::get(), Squig::get(), Tone::get());
-    let headphone = Memo::new(move |_| session.state.with(|s| s.meas.first().map(|m| m.base_name().to_string())));
+    let headphone = Memo::new(move |_| session.state.with(|s| s.meas.iter().find(|m| m.on).or(s.meas.first()).map(|m| m.base_name().to_string())));
     let target = Memo::new(move |_| session.state.with(|s| s.target.as_ref().map(|t| t.name.clone())));
     let suggested = Memo::new(move |_| session.state.with(|s| s.site_targets().into_iter().map(|t| t.name).filter(|n| !n.starts_with(['Δ', '∆'])).take(5).collect::<Vec<_>>()));
     let of = move |f: fn(&State) -> f64| Memo::new(move |_| session.state.with(f));
@@ -54,7 +54,7 @@ pub fn QuickFit() -> impl IntoView {
                             view! {
                                 {step(2, "What to aim for")}
                                 {chips.map(|s| view! { <div class="frow">{s.into_iter().map(chip).collect_view()}</div> })}
-                                <div class="frow"><button id="qfTgt" on:click=move |_| pick(session, overlay, Kind::Target)>"Import target…"</button></div>
+                                <div class="frow"><button id="qfTgt" on:click=move |_| pick(session, overlay, Kind::Target)>"Import target…"</button><AnotherHeadphone/></div>
                             }.into_any()
                         }
                     }}
