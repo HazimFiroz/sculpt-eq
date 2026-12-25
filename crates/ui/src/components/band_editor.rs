@@ -184,12 +184,18 @@ fn Slider(param: Param, label: &'static str) -> impl IntoView {
         let Ok(v) = event_target_value(&e).parse::<f64>() else { return };
         session.change(|s| s.current_band_mut().into_iter().filter(|b| !b.lock).for_each(|b| param.move_to(b, v / 1000.0)));
     };
+    let reset = move || {
+        if !fixed.get_untracked() && band.with_untracked(|b| !b.lock) {
+            edit_current(session, |b| param.reset(b));
+        }
+    };
     view! {
         <div class="sl">
             <label>{label}</label>
             <input
                 type="range" min="0" max="1000" aria-label=label disabled=move || fixed.get() prop:value=move || place.get().to_string()
-                on:pointerdown=move |_| session.remember() on:input=slide on:dblclick=move |_| edit_current(session, |b| param.reset(b))
+                on:pointerdown=move |_| session.remember() on:input=slide on:dblclick=move |_| reset()
+                title="Right-click to reset" on:contextmenu=crate::dom::instead(reset)
             />
             <span class="fld">
                 <Field

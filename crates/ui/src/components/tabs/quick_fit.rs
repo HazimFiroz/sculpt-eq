@@ -64,7 +64,8 @@ pub fn QuickFit() -> impl IntoView {
                     <div class="frow">
                         <input
                             type="range" id="qfSl" min="0" max="100" step="5" prop:value=move || strength.get().to_string()
-                            on:input=move |e| set_strength(event_target_value(&e).parse().unwrap_or(100.0))
+                            class:home=move || strength.get() == 100.0 title="Right-click to reset"
+                            on:input=move |e| set_strength(event_target_value(&e).parse().unwrap_or(100.0)) on:contextmenu=crate::dom::instead(move || set_strength(100.0))
                         />
                         <span class="fld">
                             <Field

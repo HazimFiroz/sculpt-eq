@@ -101,7 +101,9 @@ fn Settings(session: Session, overlay: Overlay, theme: Theme, updates: Updates) 
                 <label>"Curve thickness"</label>
                 <input
                     type="range" id="stLine" min="0.5" max="3" step="0.1" prop:value=move || thickness.get().to_string()
+                    class:home=move || thickness.get() == 1.0 title="Right-click to reset"
                     on:input=move |e| session.change(|s| s.line_width = event_target_value(&e).parse().unwrap_or(1.0))
+                    on:contextmenu=crate::dom::instead(move || session.change(|s| s.line_width = 1.0))
                 />
                 <b id="stLineV" class="num-ro">{move || to_fixed(thickness.get(), 1)}"×"</b>
             </div>

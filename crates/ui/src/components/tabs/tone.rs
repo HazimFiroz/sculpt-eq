@@ -76,6 +76,8 @@ pub fn Tone() -> impl IntoView {
                     <input
                         type="range" id="tAmt" min=-l max=l step="0.01" prop:value=move || tilt.get().to_string()
                         on:pointerdown=move |_| session.remember()
+                        class:home=move || tilt.get() == 0.0 title="Right-click to reset"
+                        on:contextmenu=crate::dom::instead(move || set_tilt(0.0))
                         on:input=move |e| set_tilt(event_target_value(&e).parse().unwrap_or(0.0))
                         on:wheel=move |e| {
                             e.prevent_default();
@@ -108,6 +110,8 @@ pub fn Tone() -> impl IntoView {
             <input
                 type="range" id="cCon" min="-100" max="100" step="1" prop:value=move || contrast.get().to_string()
                 on:pointerdown=move |_| session.remember()
+                class:home=move || contrast.get() == 0.0 title="Right-click to reset"
+                on:contextmenu=crate::dom::instead(move || session.change(|s| s.eq.contrast = 0.0))
                 on:input=move |e| session.change(|s| s.eq.contrast = event_target_value(&e).parse().unwrap_or(0.0))
             />
             <span class="fld">

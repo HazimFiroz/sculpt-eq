@@ -1,7 +1,9 @@
-//! A flat rotary dial: a printed 270° calibration ring of dots (lit up to the value), a flat disc and one red index line.
+//! A rotary dial: a 270° ring of dots lit from zero to the value, round a flat knob with a red index. In use the dots swell into a
+//! red peak at the value.
 
 use super::band_editor::{commit_typed, current_band, edit_current};
 use super::num_field::Field;
+use super::tab_rail::texture;
 use crate::model::bands::Param;
 use crate::session::Session;
 use leptos::{prelude::*, svg};
@@ -12,11 +14,18 @@ const R: f64 = SIZE / 2.0;
 /// Where the scale starts, clockwise from the right, and how far it goes round.
 const START: f64 = 135.0;
 const SWEEP: f64 = 270.0;
-const TICKS: usize = 40;
+/// Steps between the ring's dots, and how many rows deep its peak is.
+const DOTS: usize = 30;
+const ROWS: usize = 3;
 
 fn point(degrees: f64, r: f64) -> (f64, f64) {
     let a = (START + degrees).to_radians();
     (R + r * a.cos(), R + r * a.sin())
+}
+/// How many rows of dots stand at dot `k` when the value is at `place`: a peak with the tab rail's uneven columns.
+fn swell(k: usize, place: f64) -> usize {
+    let away = k as f64 - place * DOTS as f64;
+    (3.6 * (-away * away / 7.0).exp() * texture(k as u32)).round() as usize
 }
 fn px(v: f64) -> String {
     format!("{v:.1}")
@@ -47,7 +56,7 @@ pub fn Dial(param: Param, label: &'static str, ends: (&'static str, &'static str
     let angle = move |e: &PointerEvent| {
         svg.get_untracked().map_or(0.0, |s| {
             let r = s.get_bounding_client_rect();
-            (e.client_y() as f64 - (r.top() + r.height() / 2.0)).atan2(e.client_x() as f64 - (r.left() + r.width() / 2.0)).to_degrees()
+            (e.client_y() as f64 - (r.top() + r.width() / 2.0)).atan2(e.client_x() as f64 - (r.left() + r.width() / 2.0)).to_degrees()
         })
     };
     let grab = move |e: PointerEvent| {
@@ -95,22 +104,23 @@ pub fn Dial(param: Param, label: &'static str, ends: (&'static str, &'static str
         nudge(up, e.shift_key());
     };
 
-    let tick = move |k: usize| {
-        let (at, major) = (k as f64 / TICKS as f64, k % 10 == 0);
-        let (x, y) = point(at * SWEEP, R - 6.0);
-        let reached = Memo::new(move |_| at <= place.get() + 1e-9);
-        view! {
-            <circle
-                cx=px(x) cy=px(y) r=if major { "2.2" } else { "1.3" }
-                fill=move || if reached.get() { "var(--ink)" } else { "var(--dim)" }
-            ></circle>
-        }
+    // the scale is lit from its zero, which is the top for the gain
+    let zero: f64 = if param == Param::Gain { 0.5 } else { 0.0 };
+    let dot = move |(k, row): (usize, usize)| {
+        let at = k as f64 / DOTS as f64;
+        let (x, y) = point(at * SWEEP, R - 5.0 - row as f64 * 4.6);
+        let lit = Memo::new(move |_| {
+            let v = place.get();
+            row == 0 && (at >= zero.min(v) - 1e-9 && at <= zero.max(v) + 1e-9)
+        });
+        let peak = Memo::new(move |_| swell(k, place.get()) > row);
+        view! { <circle class=format!("r{row}") class:lit=move || lit.get() class:peak=move || peak.get() cx=px(x) cy=px(y) r="1.2"></circle> }
     };
-    let needle = move || point(place.get() * SWEEP, R - 18.0);
+    let turned = move || format!("rotate({:.2} {R} {R})", START + place.get() * SWEEP);
     view! {
         <div class=if param == Param::Gain { "kn gain" } else { "kn" }>
             <svg
-                class="dial" node_ref=svg width="96" height="106" viewBox="0 0 96 106" role="slider" tabindex="0" aria-label=label
+                class="dial" class:turning=move || turning.get() class:fixed=move || fixed.get() node_ref=svg width="96" height="106" viewBox="0 0 96 106" role="slider" tabindex="0" aria-label=label
                 aria-valuetext=move || format!("{} {}", text.get(), param.unit())
                 style:opacity=move || if fixed.get() { "0.35" } else { "1" } style:cursor=move || if turning.get() { "grabbing" } else { "" }
                 on:pointerdown=grab on:pointermove=drag on:pointerup=release on:pointercancel=release on:keydown=keys
@@ -119,12 +129,13 @@ pub fn Dial(param: Param, label: &'static str, ends: (&'static str, &'static str
                     nudge(e.delta_y() < 0.0, e.shift_key());
                 }
                 on:dblclick=move |_| edit_current(session, |b| param.reset(b))
+                on:contextmenu=crate::dom::instead(move || if movable() { edit_current(session, |b| param.reset(b)) })
             >
-                // a shape with only fixed attributes would be put in a <g> of its own, hence R
-                <g class="tk">{(0..=TICKS).map(tick).collect_view()}</g>
-                <circle cx=R cy=R r="33" fill="var(--bg2)" stroke="var(--hair2)"></circle>
-                <line class="ln" x1="48" y1="48" x2=move || px(needle().0) y2=move || px(needle().1) stroke="var(--red)" stroke-width="2.4"></line>
-                <circle cx=R cy=R r="2.6" fill="var(--red)"></circle>
+                <title>"Right-click to reset"</title>
+                <g class="ring">{(0..=DOTS).flat_map(|k| (0..ROWS).map(move |row| (k, row))).map(dot).collect_view()}</g>
+                // the knob: one flat disc and a square-cut index at its rim, like a tick on the ruler
+                <circle class="cap" cx=R cy=R r="27.5"></circle>
+                <g transform=turned><line class="ln" x1=R + 17.0 y1=R x2=R + 27.5 y2=R></line></g>
                 <text x="5" y="104" class="dl">{ends.0}</text>
                 <text x="91" y="104" class="dl" text-anchor="end">{ends.1}</text>
             </svg>

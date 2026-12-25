@@ -115,7 +115,7 @@ struct Peak {
 }
 
 /// The columns' fixed, organic texture (0.78 to 1).
-fn texture(i: u32) -> f64 {
+pub fn texture(i: u32) -> f64 {
     0.78 + 0.22 * ((i as f64 * 12.9898).sin() * 43758.5453 % 1.0).abs()
 }
 

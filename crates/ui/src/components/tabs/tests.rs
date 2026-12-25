@@ -91,7 +91,8 @@ fn TestTone() -> impl IntoView {
         <div class="frow">
             <label>"Freq"</label>
             <input
-                type="range" id="gFreq" min="0" max="1000" step="any" title="Arrow keys and the mouse wheel move it in small steps, with Shift in very small ones"
+                type="range" id="gFreq" min="0" max="1000" step="any" title="Arrow keys and the mouse wheel move it in small steps, with Shift in very small ones. Right-click to reset."
+                class:home=move || freq.get() == 1000.0 on:contextmenu=crate::dom::instead(move || set_freq(1000.0))
                 prop:value=move || ((freq.get() / 20.0).ln() / 1000f64.ln() * 1000.0).to_string()
                 on:keydown=move |e| {
                     let up = match e.key().as_str() {
@@ -121,7 +122,8 @@ fn TestTone() -> impl IntoView {
             <label>"Level"</label>
             <input
                 type="range" id="gLvl" min="-70" max="-6" step="1" prop:value=move || level.get().to_string()
-                on:input=move |e| set_level(event_target_value(&e).parse().unwrap_or(-30.0))
+                class:home=move || level.get() == -30.0 title="Right-click to reset"
+                on:input=move |e| set_level(event_target_value(&e).parse().unwrap_or(-30.0)) on:contextmenu=crate::dom::instead(move || set_level(-30.0))
             />
             <span class="fld">
                 <Field

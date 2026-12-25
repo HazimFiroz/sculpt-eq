@@ -68,21 +68,34 @@ select option{background:var(--bg2);color:var(--ink)}
 input:not([type]),input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--edge);border-radius:0;color:var(--ink);padding:0 8px;height:28px;user-select:text}
 input:not([type]):focus,input[type=text]:focus,input[type=number]:focus{border-color:var(--ink)}
 input::placeholder{color:var(--mut);opacity:1}
-/* waveform slider: thin lines that swell into a red peak where the slider is. --at (0 to 1) follows the thumb itself, through a
-   scroll-driven animation, so it is right however the value was set. The lines stay in place; only their heights change. */
+/* waveform slider: the tab rail's dots. At rest a row with a marker at the value (brighter once moved off its default, .home); hovering,
+   dragging or tabbing to it raises a red peak there. Every dot is whole and lit or not, as on the rail: the peak is stepped columns, moves
+   a column (4px) at a time and rises a row at a time, and nothing falls below the row. Columns are tall, middling or short
+   by a fixed texture, like the rail's, so the peak changes shape as it passes: three nested peaks, the outer two cut by that texture. --at (0 to 1) follows the thumb itself, through a
+   scroll-driven animation, so it is right however the value was set; --up (0 to 1) raises the peak. */
 @property --at{syntax:"<number>";inherits:true;initial-value:0}
+@property --up{syntax:"<number>";inherits:true;initial-value:0}
 @keyframes at{from{--at:1}to{--at:0}}
-input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:none;cursor:pointer;min-width:60px;overflow:hidden;
-  timeline-scope:--thumb;animation:at linear both;animation-timeline:--thumb;animation-range:contain}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:24px;border:0;view-timeline:--thumb inline;
-  background:linear-gradient(var(--red),var(--red)) 1px 2px/2px 19px no-repeat}
-input[type=range]::-webkit-slider-runnable-track{height:24px;
-  background:linear-gradient(90deg,transparent,var(--red) 30% 70%,transparent) calc(var(--at)*100% + var(--at)*40px - 20px) 0/44px 100% no-repeat var(--mut);
-  mask:linear-gradient(#000,#000) calc(var(--at)*100%) 0/4px 100% no-repeat,
-    repeating-linear-gradient(90deg,transparent 0 1px,#000 1px 3px,transparent 3px 4px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='24'%3E%3Cpath d='M0 21L0,21.0 3,21.0 6,21.0 9,20.9 12,20.8 15,20.4 18,19.5 21,17.8 24,15.1 27,11.5 30,7.7 33,4.7 36,3.5 39,4.7 42,7.7 45,11.5 48,15.1 51,17.8 54,19.5 57,20.4 60,20.8 63,20.9 66,21.0 69,21.0 72,21.0 72,21z'/%3E%3C/svg%3E") calc(var(--at)*100% + var(--at)*68px - 34px) 0/72px 24px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='24'%3E%3Cpath d='M0 18h4v3h-4zM4 17h4v4h-4zM8 18h4v3h-4zM12 16h4v5h-4zM16 17h4v4h-4zM20 18h4v3h-4zM24 17h4v4h-4zM28 15h4v6h-4zM32 17h4v4h-4zM36 18h4v3h-4zM40 16h4v5h-4zM44 18h4v3h-4zM48 17h4v4h-4zM52 18h4v3h-4zM56 15h4v6h-4zM60 17h4v4h-4zM64 16h4v5h-4zM68 18h4v3h-4zM72 17h4v4h-4zM76 18h4v3h-4zM80 16h4v5h-4zM84 17h4v4h-4zM88 18h4v3h-4z'/%3E%3C/svg%3E") 0 0/92px 24px repeat-x;
-  mask-composite:add,intersect,add}
+input[type=range]{-webkit-appearance:none;appearance:none;height:21px;background:none;cursor:pointer;min-width:60px;overflow:hidden;
+  position:relative;top:-6px;--mark:var(--ink);transition:--up .16s ease-out;timeline-scope:--thumb;animation:at linear both;animation-timeline:--thumb;animation-range:contain}
+input[type=range].home{--mark:var(--mut)}
+input[type=range]:is(:hover,:active,:focus-visible):not(:disabled){--up:1;--mark:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:21px;border:0;background:none;view-timeline:--thumb inline}
+input[type=range]::-webkit-slider-runnable-track{height:21px;clip-path:inset(0 calc(100% - round(down,100%,4px)) 0 0);--sink:round(calc((1 - var(--up))*16px),4px);
+  --mx:calc(round(down,var(--at)*100% + var(--at)*4px + (1 - var(--at))*2px,4px) - 2px);--px:calc(round(down,var(--at)*100% + var(--at)*48px + (1 - var(--at))*2px,4px) - 24px);
+  background:radial-gradient(circle,var(--mark) 3px,transparent 3.2px) var(--mx) 14px/8px 8px no-repeat,
+    linear-gradient(color-mix(in srgb,var(--red) calc(var(--up)*100%),var(--dim)) 0 0) var(--px) 0/52px 100% no-repeat var(--dim);
+  mask:radial-gradient(circle,#000 2.5px,transparent 3px) var(--mx) 14px/8px 8px no-repeat,
+    radial-gradient(circle,#000 1.1px,transparent 1.5px) 0 0/4px 4px,
+    linear-gradient(#000,#000) 0 16px/round(down,100%,4px) 4px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='20'%3E%3Cpath d='M0 20v-4h4v4zM4 20v-4h4v4zM8 20v-4h4v4zM12 20v-8h4v8zM16 20v-8h4v8zM20 20v-12h4v12zM24 20v-16h4v16zM28 20v-12h4v12zM32 20v-8h4v8zM36 20v-8h4v8zM40 20v-4h4v4zM44 20v-4h4v4zM48 20v-4h4v4z'/%3E%3C/svg%3E") var(--px) var(--sink)/52px 20px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='20'%3E%3Cpath d='M0 0h4v20h-4zM8 0h4v20h-4zM12 0h4v20h-4zM16 0h4v20h-4zM24 0h4v20h-4zM28 0h4v20h-4zM32 0h4v20h-4zM40 0h4v20h-4zM48 0h4v20h-4zM52 0h4v20h-4zM56 0h4v20h-4zM64 0h4v20h-4zM68 0h4v20h-4zM76 0h4v20h-4zM80 0h4v20h-4zM88 0h4v20h-4zM92 0h4v20h-4zM96 0h4v20h-4zM108 0h4v20h-4zM112 0h4v20h-4z'/%3E%3C/svg%3E") var(--tx,0px) 0/116px 20px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='20'%3E%3Cpath d='M0 20v-4h4v4zM4 20v-4h4v4zM8 20v-8h4v8zM12 20v-8h4v8zM16 20v-12h4v12zM20 20v-16h4v16zM24 20v-20h4v20zM28 20v-16h4v16zM32 20v-12h4v12zM36 20v-8h4v8zM40 20v-8h4v8zM44 20v-4h4v4zM48 20v-4h4v4z'/%3E%3C/svg%3E") var(--px) var(--sink)/52px 20px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='20'%3E%3Cpath d='M0 0h4v20h-4zM12 0h4v20h-4zM24 0h4v20h-4zM40 0h4v20h-4zM56 0h4v20h-4zM68 0h4v20h-4zM76 0h4v20h-4zM92 0h4v20h-4zM108 0h4v20h-4z'/%3E%3C/svg%3E") var(--tx,0px) 0/116px 20px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='20'%3E%3Cpath d='M0 20v-4h4v4zM4 20v-8h4v8zM8 20v-12h4v12zM12 20v-12h4v12zM16 20v-16h4v16zM20 20v-20h4v20zM24 20v-20h4v20zM28 20v-20h4v20zM32 20v-16h4v16zM36 20v-12h4v12zM40 20v-12h4v12zM44 20v-8h4v8zM48 20v-4h4v4z'/%3E%3C/svg%3E") var(--px) var(--sink)/52px 20px no-repeat;
+  mask-composite:add,intersect,add,add,intersect,add,intersect}
+.tadj:nth-child(3n) input[type=range],.sl:nth-child(even) input[type=range]{--tx:-28px}.tadj:nth-child(3n+1) input[type=range],.sl:nth-child(3n) input[type=range],.pre input[type=range]{--tx:-64px}
+@media (prefers-reduced-motion:reduce){input[type=range]{transition:none}}
 input[type=range]:disabled{opacity:.4}
 
 /* ---------- header ---------- */
@@ -186,6 +199,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .kns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0 2px}
 .kn{display:flex;flex-direction:column;align-items:center;gap:2px}
 .kn svg.dial{cursor:grab;display:block}
+.dial .ring circle{fill:var(--hair2);transition:opacity .12s,fill .16s}.dial .ring .lit{fill:var(--ink2)}
+.dial .ring :is(.r1,.r2){opacity:0;fill:var(--red)}
+.dial:is(:hover,:focus-visible,.turning):not(.fixed) .ring .peak{opacity:1;fill:var(--red)}
+.dial .r1{transition-delay:.03s}.dial .r2{transition-delay:.06s}.dial.turning .ring circle{transition:none}
+.dial .cap{fill:var(--hair);transition:fill .16s}.dial:is(:hover,.turning):not(.fixed) .cap{fill:var(--edge)}
+.dial .ln{stroke:var(--red);stroke-width:2.4}
+@media (prefers-reduced-motion:reduce){.dial .ring circle{transition:none}}
 .kn .fld{border-color:transparent;background:none;justify-content:center;height:30px}
 .kn .fld:focus-within{border-color:var(--ink)}
 .kn .fld input{width:62px;font:400 19px var(--mono);letter-spacing:-.02em;text-align:right;padding:0}

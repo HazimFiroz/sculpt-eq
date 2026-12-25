@@ -66,3 +66,11 @@ pub fn when_fonts_ready(f: impl FnOnce() + 'static) {
         });
     }
 }
+
+/// Does `f` in place of the browser's own menu: what a right-click on a slider or dial does.
+pub fn instead(f: impl Fn() + 'static) -> impl Fn(web_sys::MouseEvent) + 'static {
+    move |e| {
+        e.prevent_default();
+        f();
+    }
+}

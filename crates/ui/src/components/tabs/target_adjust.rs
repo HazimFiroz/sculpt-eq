@@ -61,7 +61,8 @@ fn Row(i: usize, f: Value, adj: Memo<Adjust>) -> impl IntoView {
             }
         });
     };
-    let default = move || adj.with_untracked(|a| id.with_value(|id| a.site_default()["v"][id].as_f64())).unwrap_or(0.0);
+    let home = Memo::new(move |_| adj.with(|a| id.with_value(|id| a.site_default()["v"][id].as_f64())).unwrap_or(0.0));
+    let default = move || home.get_untracked();
     let hz = (!tilt).then(|| {
         let text = move || match adj.with(|a| a.hz_of(&f)) {
             h if h >= 1000.0 => format!("{} kHz", short(h / 1000.0, 2)),
@@ -75,6 +76,7 @@ fn Row(i: usize, f: Value, adj: Memo<Adjust>) -> impl IntoView {
             <input
                 type="range" aria-label=name.clone() min=format!("-{end}") max=end step=if tilt { "0.05" } else { "0.1" } prop:value=move || gain.get().to_string()
                 on:input=move |e| put(event_target_value(&e).parse().unwrap_or(0.0)) on:dblclick=move |_| put(default())
+                class:home=move || gain.get() == home.get() title="Right-click to reset" on:contextmenu=crate::dom::instead(move || put(default()))
             />
             <span class="fld">
                 <Field

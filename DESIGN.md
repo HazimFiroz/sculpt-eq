@@ -146,7 +146,7 @@ components:
 
 **Creative North Star: "The Calibrated Instrument"**
 
-Sculpt EQ looks like a piece of measuring gear, not a plugin skin. The frequency axis is a ruler. Every band is a numbered tick, and the form of its line tells you its state. The controls are flat, printed objects you can feel: rotary dials with a calibration ring printed around them, sliders drawn as a line waveform that peaks at the value, key switches that print their own state. A flat charcoal ground is divided only by hairlines. Ink is bone. One signal red is kept for whatever can be pressed or is active, so the eye always lands on the part that matters right now.
+Sculpt EQ looks like a piece of measuring gear, not a plugin skin. The frequency axis is a ruler. Every band is a numbered tick, and the form of its line tells you its state. The controls are flat, printed objects you can feel: rotary dials with a calibration ring printed around them, sliders whose row of dots swells into a waveform under the cursor, key switches that print their own state. A flat charcoal ground is divided only by hairlines. Ink is bone. One signal red is kept for whatever can be pressed or is active, so the eye always lands on the part that matters right now.
 
 The reference scene is an evening tuning session in a dim room with headphones on, so dark is the reference theme. Light is designed to the same standard: it swaps the charcoal for warm paper and the bone for charcoal ink, and keeps the same red. Density is high on purpose, because enthusiasts read graphs, while the next step ("Auto-EQ to <target>") stays obvious for beginners.
 
@@ -178,7 +178,7 @@ A near-monochrome instrument palette: bone ink on charcoal, plus one signal red.
 - **Bone** (#e8e4da) / **Paper Ink** (#1a1918): primary ink, the left-channel curve, the heavy result curve, and the fill of on-state keys and segments.
 - **Bone Soft** (#c9c5bb) / **Paper Ink Soft** (#34322e): secondary ink for key labels, band names and body copy in dialogs.
 - **Ash** (#9d998f) / **Paper Ash** (#5c5953): muted text, caps labels, axis labels, switched-off bands, the target curve. This is the lowest colour allowed for readable text (AA).
-- **Smoke** (#5c5a55) / **Paper Smoke** (#9a958a): non-text marks only, such as minor ticks, unlit dial ticks, grip dots and disabled values.
+- **Smoke** (#5c5a55) / **Paper Smoke** (#9a958a): non-text marks only, such as minor ticks, grip dots and disabled values.
 - **Hairline** (#242423) / **Paper Hairline** (#dad5c9): dividers between regions and rows.
 - **Hairline Strong** (#3a3936) / **Paper Hairline Strong** (#bcb6a8): control borders, the tab rail, the ruler baseline, unlit key indicators.
 - **Grid Minor / Major** (#1c1c1b / #302f2c dark, #e3dfd4 / #c7c1b3 light): graph grid. Major is used for decades and the 0 dB line.
@@ -219,7 +219,7 @@ The body runs tabular figures (`font-variant-numeric: tabular-nums`) so columns 
 ### Named Rules
 **The Numbers-Only Mono Rule.** Martian Mono is for numbers and data, never for words, headings or buttons. If a string would read the same in a sentence, it is set in Archivo.
 
-**The Dot Display Rule.** Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values. The graph's grid stays thin, solid and faint. The dial rings and the waveform over the tabs are dots; sliders are lines, so the dots don't repeat down a panel.
+**The Dot Display Rule.** Doto is a display face: live status, the wordmark, section heads, the dials' readouts, band numbers on the ruler and step numbers, always 13px or larger. Never buttons, prose, field labels or small values. The graph's grid stays thin, solid and faint. The dial rings, the sliders and the waveform over the tabs are dots; a slider only shows its peak while it is in use, so a panel full of them stays quiet.
 
 ## Layout
 
@@ -261,9 +261,9 @@ The recurring forms are the instrument's own marks:
 - **Square indicators**: 5px key lamps, 7px status LEDs, the 6px unsaved-changes dot.
 - **Line form as state**: solid, dashed, doubled.
 
-Circles appear only where the instrument needs them: band handles on the graph (4.5px radius, 5.5px when selected), and the dial face and hub.
+Circles appear only where the instrument needs them: band handles on the graph (4.5px radius, 5.5px when selected), the slider marker and the dial's knob.
 
-The only gradients are functional prints: the lines of the waveform sliders and the red that fades out either side of their peak. They are marks, not shading.
+The only gradients are functional prints: the dots of the waveform sliders. They are marks, not shading.
 
 ## Components
 
@@ -284,11 +284,11 @@ Printed keys that state their own condition. `.key` is the only on/off control: 
 ### Fields and selects
 28px, Charcoal fill, 1px Hairline Strong border, square. Numeric fields set values in Martian Mono 12.5px, right-aligned, with the unit in 11px Ash inside the frame. On focus the border turns Bone; the caret is red.
 
-### Flat rotary dial (signature)
-A 96px dial (70 or 60px in short windows) with a printed 270° calibration ring of 41 dots (majors every tenth, 2.2px radius; minors 1.3px). Dots up to the current value are Bone and the rest Smoke. The face is a Charcoal Raised circle outlined in Hairline Strong, with a single 2.4px red index line and a 2.6px red hub. The range ends are printed underneath in 10.5px mono. Below the dial sit an unframed readout field (19px mono) and a caps label. You can drag it, use the wheel or arrows (Shift for fine steps), or double-click to reset.
+### Rotary dial (signature)
+A 96px dial (70 or 60px in short windows). Outside: a 270° ring of 31 small dots, nearly invisible (Hairline Strong) except those lit in Bone Soft from zero to the value; the gain's zero is at the top, so a small cut lights only a few. Inside, with clear space between: a knob that is one flat disc of Hairline colour with no outline, and a square-cut 2.4px red index at its rim, like a tick on the ruler. Nothing else on the knob: no gradient, teeth, hub, highlight, rounded ends or long needle. Hovering, turning or tabbing to it lifts the disc one tone and swells the dots inward into a red peak at the value, up to three rows deep, with the tab rail's uneven columns. The range ends are printed underneath in 10.5px mono, then an unframed readout field and a caps label. Drag it, use the wheel or arrows (Shift for fine steps), and right-click or double-click to reset.
 
 ### Waveform slider
-A row of 2px lines, 4px apart: low and slightly uneven along the track, swelling into a peak where the slider is. The peak is Signal Red and fades to Ash either side; a red line marks the exact value. The lines never move, only their heights change. Drawn in CSS alone: `--at` follows the thumb through a scroll-driven animation, so every range input gets it and stays right however its value was set. 40% opacity when disabled.
+The tab rail's dots on the same 4px pitch. At rest: one row of Smoke dots with a 5px round marker at the value, Ash at the default and Bone once moved. Hovering, dragging or tabbing to it raises a Signal Red peak of stepped columns, up to five dots high, with the marker as its handle. Every dot is whole, either lit or not: no glow, no fading edges, nothing below the row. Columns are tall, middling or short by a fixed texture, so the peak changes shape as it passes over them. The peak rises a row at a time in 0.16s (instantly with reduced motion) and moves a column at a time. Right-click resets to the default. Drawn in CSS alone: `--at` follows the thumb through a scroll-driven animation, so every range input gets it. 40% opacity when disabled.
 
 ### Band list row
 A 34px grid row divided by hairlines: power key, two-digit band number, filter-type icon, name (Archivo 13px Bone Soft), an Off stamp, then frequency, gain and Q as borderless mono inputs (a border appears on hover or focus), then delete. Hovering a row raises it to Charcoal Raised. The **selected** row takes the Signal Wash fill, a 1px accent outline, a red band number and Bone name. An **off** row strikes through its name and values, slashes its power icon, and shows a dashed caps "Off" stamp.
@@ -324,7 +324,7 @@ Charcoal Raised panels with a 1px Hairline Strong border; rows are divided by ha
 
 ### Don't:
 - **Don't** add a second accent colour, or use red for decoration.
-- **Don't** use gradients (the waveform slider's lines and peak are the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.
+- **Don't** use gradients (the waveform slider's dots are the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.
 - **Don't** use emoji or typed glyphs as icons.
 - **Don't** add decorative catalogue numbering, kickers or eyebrow labels; numbers on screen are identifiers or values.
 - **Don't** set words in Martian Mono, or use Doto for buttons, prose or small values.

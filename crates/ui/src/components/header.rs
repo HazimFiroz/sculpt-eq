@@ -49,7 +49,8 @@ fn Preamp() -> impl IntoView {
             <span class="cap">"Preamp"</span>
             <input
                 type="range" id="preSl" class="cal" min="-30" max="12" step="0.1" value="0" aria-label="Preamp"
-                prop:value=move || preamp.get().to_string()
+                prop:value=move || preamp.get().to_string() class:home=move || auto.get()
+                title="Right-click to go back to Auto" on:contextmenu=crate::dom::instead(move || if !auto.get_untracked() { session.edit(|s| s.toggle_auto()) })
                 on:pointerdown=move |_| session.remember()
                 on:input=move |e| {
                     if let Ok(v) = event_target_value(&e).parse() {

@@ -187,7 +187,8 @@ fn EarMatch(session: Session, overlay: Overlay, audio: StoredValue<Option<Pair>,
             <span>"quieter"</span>
             <input
                 type="range" id="eaSl" min=-RANGE max=RANGE step="0.5" disabled=move || finished.get() prop:value=move || level.get().to_string()
-                on:input=move |e| set_level(event_target_value(&e).parse().unwrap_or(0.0))
+                class:home=move || level.get() == 0.0 title="Right-click to reset"
+                on:input=move |e| set_level(event_target_value(&e).parse().unwrap_or(0.0)) on:contextmenu=crate::dom::instead(move || if !finished.get_untracked() { set_level(0.0) })
             />
             <span>"louder"</span>
             <b id="eaV">{move || format!("{}{} dB", if level.get() > 0.0 { "+" } else { "" }, to_fixed(level.get(), 1))}</b>
@@ -207,7 +208,8 @@ fn EarMatch(session: Session, overlay: Overlay, audio: StoredValue<Option<Pair>,
                 <label>"Strength"</label>
                 <input
                     type="range" id="eaStr" min="20" max="100" step="5" prop:value=move || strength.get().to_string()
-                    on:input=move |e| strength.set(event_target_value(&e).parse().unwrap_or(70.0))
+                    class:home=move || strength.get() == 70.0 title="Right-click to reset"
+                    on:input=move |e| strength.set(event_target_value(&e).parse().unwrap_or(70.0)) on:contextmenu=crate::dom::instead(move || strength.set(70.0))
                 />
                 <b id="eaStrV">{move || format!("{}%", strength.get())}</b>
             </div>

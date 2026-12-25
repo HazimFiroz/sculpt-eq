@@ -208,7 +208,7 @@ Both interfaces were compared automatically (page structure, screenshots, saved 
 - [ ] Hint text when nothing is selected.
 - [ ] Number, name (double-click renames), and "Use sliders" / "Use dials" (remembered).
 - [ ] Type switch for the three common types, "More types" for the other five.
-- [ ] Dials: drag round, wheel, arrow keys (Shift for fine), double-click to reset (1 kHz, 0 dB, Q 1), typing underneath.
+- [ ] Dials: drag round, wheel, arrow keys (Shift for fine), double-click or right-click to reset (1 kHz, 0 dB, Q 1), typing underneath.
 - [ ] Dial scales: 20 Hz–20 kHz and Q 0.1–20 logarithmic, ±20 dB linear. Typing can go beyond them.
 - [ ] **(quiet)** A locked band's dials don't move, and the gain dial is disabled for types without gain.
 - [ ] Keys: Band on/off, Inspect, Lock, move to the other channel, delete.
@@ -331,7 +331,8 @@ Both interfaces were compared automatically (page structure, screenshots, saved 
 - [ ] "B: EQ off" makes B a flat reference without losing B's own EQ, even when changed while listening to B.
 - [ ] "Copy to B" / "Copy to A" follows the current slot.
 - [ ] Match level raises or lowers B to A's loudness and shows the gain ("—" on A). Weighting K, A or none; spectrum IEC 60268-1 or pink; extra offset.
-- [ ] Volume −30…0 dB. Double-click resets.
+- [ ] Volume −30…0 dB. Double-click or right-click resets.
+- [ ] Right-clicking any slider puts it back to its default (the preamp goes back to Auto). A slider shows a row of dots and a marker; its red peak rises only on hover, drag or keyboard focus.
 - [ ] Mute and Bypass print their state ("Muted", "Bypassed") and stay in step with the tray menu, both ways.
 - [ ] **(quiet)** The tray is only told when bypass or mute changes.
 - [ ] Status bar left: "Writing to …", "Could not write the EQ: …" or "Config folder: …". Right: preamp, peak boost, and "may clip" when Auto is off and the sum is above 0.

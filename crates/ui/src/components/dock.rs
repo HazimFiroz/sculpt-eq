@@ -213,7 +213,8 @@ fn Volume() -> impl IntoView {
                         session.change(|s| s.vol = v);
                     }
                 }
-                on:dblclick=move |_| session.change(|s| s.vol = 0.0)
+                class:home=move || vol.get() == 0.0 title="Right-click to reset" on:dblclick=move |_| session.change(|s| s.vol = 0.0)
+                on:contextmenu=crate::dom::instead(move || session.change(|s| s.vol = 0.0))
             />
             <span class="num-ro" id="volV">{move || to_fixed(vol.get(), 1) + " dB"}</span>
         </div>
