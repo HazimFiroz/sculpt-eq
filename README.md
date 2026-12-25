@@ -69,18 +69,6 @@ npm run dist
 
 The installer is written to `target/release/bundle/nsis/`. It is not code-signed, so Windows SmartScreen may warn on first run.
 
-## Release an update
-
-```
-node scripts/release.mjs 0.3.1 --notes "What changed" --publish
-```
-
-This sets the version everywhere, builds, signs the installer with the updater key, writes `latest.json` and creates the GitHub release with all three files. Leave out `--publish` to only build into `release/0.3.1/`. Installed copies check `https://github.com/HazimFiroz/sculpt-eq/releases/latest/download/latest.json` a few seconds after starting and every six hours, so the release must be marked Latest.
-
-The private signing key lives at `%USERPROFILE%\.tauri\sculpt-eq-updater.key` (or `TAURI_SIGNING_PRIVATE_KEY`). Never commit it, and keep a backup: without it, installed copies can't be updated. The public key is in `src-tauri/tauri.conf.json`.
-
-The installer also removes Sculpt EQ 0.2.x (the Electron version) if it's installed, keeping its saved data so 0.3 can import the presets.
-
 ## First launch
 
 Click the status chip at the top. If it says "Not connected", confirm and the app adds `Include: sculpt-eq.txt` to Equalizer APO's `config.txt` (a backup is saved as `config.txt.sculpt-backup`). Click the chip again once connected to run a short audible test.
