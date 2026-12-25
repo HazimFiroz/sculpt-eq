@@ -1,6 +1,6 @@
 {
   "name": "sculpt-eq",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "description": "Parametric EQ front-end for Equalizer APO with squig.link measurement import and auto-match",
   "author": "Hazim Firoz",

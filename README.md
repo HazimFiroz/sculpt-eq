@@ -20,7 +20,7 @@ It does not process audio itself. It writes a config file (`sculpt-eq.txt`) into
 
 ## Install
 
-1. Download **[Sculpt-EQ-Setup-0.3.2.exe](https://github.com/HazimFiroz/sculpt-eq/releases/download/v0.3.2/Sculpt-EQ-Setup-0.3.2.exe)** (from the [0.3.2 release](https://github.com/HazimFiroz/sculpt-eq/releases/tag/v0.3.2)) and run it. After this, Sculpt EQ updates itself.
+1. Download **[Sculpt-EQ-Setup-0.4.0.exe](https://github.com/HazimFiroz/sculpt-eq/releases/download/v0.4.0/Sculpt-EQ-Setup-0.4.0.exe)** (from the [0.4.0 release](https://github.com/HazimFiroz/sculpt-eq/releases/tag/v0.4.0)) and run it. After this, Sculpt EQ updates itself.
 2. Install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) if you haven't, and tick your playback device in its Configurator.
 3. Open Sculpt EQ and click the status chip at the top to connect.
 
@@ -34,7 +34,7 @@ The installer is not code-signed, so Windows SmartScreen may show "Windows prote
 - **Stereo options.** Linked, independent left/right, and Mid/Side EQ.
 - **squig.link browser.** Paste any squig.link site, search its database and add left/right measurements and targets. Handles the common site layouts, multi-sample sites, and preference bounds. Squig.link-style normalization (loudness in phon, or level at a frequency), smoothing, compensation, Y-axis scale, curve labels.
 - **Import and manage curves.** Import ▾ on the graph loads a measurement, a target or EQ filters, or drop files onto the window. Click a curve's name on the graph to hide or show it, or its × to remove it (the Curves tab has the same controls). Recolour offers four colour schemes (one colour-blind safe) or custom colours.
-- **Auto-EQ.** Fits peak filters (plus an optional low shelf) to a target, with a correction-strength slider, a frequency range limit, and separate left/right correction.
+- **Auto-EQ.** Fits peak filters (plus an optional low shelf) to a target, with a correction-strength slider, a frequency range limit, and separate left/right correction. The target can also be another headphone from the same database: Auto-EQ then brings yours closer to it. Targets can be adjusted (tilt, bass, treble, ear gain), starting from the site's own defaults.
 - **EQ by ear.** For when sweeps don't work for you (many people can't tell a change in pitch from a change in loudness): you only compare the loudness of two bands of noise, ten times, and the app turns your answers into filters using the ISO 226 equal-loudness contours.
 - **Tone controls.** Tilt (smooth shelves, or an exact dB/octave slope through Equalizer APO's GraphicEQ), contrast, mono, polarity, crossfeed.
 - **Blind test.** Loudness-matched A/B/X test of your EQ against flat.
@@ -43,7 +43,7 @@ The installer is not code-signed, so Windows SmartScreen may show "Windows prote
 - **Convolution** (WAV impulse response) alongside the parametric EQ.
 - **Export** as parametric text (Equalizer APO, Peace, squig.link and apps that read AutoEQ text) or as a `GraphicEQ:` curve (Wavelet, JamesDSP).
 - **Updates itself.** When a new version is out, a button appears at the top; one click downloads it, installs it silently and reopens the app. Updates are signed, and the app refuses anything that isn't.
-- Presets, system tray (closing the window keeps it running there), light and dark themes.
+- Presets that bring back their headphone, site and target, right-click to reset any slider or dial, system tray (closing the window keeps it running there), light and dark themes.
 
 ## Requirements
 
