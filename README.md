@@ -94,7 +94,7 @@ A/B compare and the blind test match levels from the EQ's own response: it is we
 - Audio played in exclusive mode or through ASIO bypasses Equalizer APO.
 - Exact tilt uses GraphicEQ, an FIR filter, so it adds a little latency. Smooth-shelf tilt does not.
 - Crossfeed and Mid/Side are written as Equalizer APO `Copy:` commands.
-- Some squig.link sites (for example Crinacle's hangout.audio) encrypt their measurement files and can't be imported directly; export a curve from the site and use Import file instead.
+- Some squig.link sites encrypt their measurement files and can't be imported directly; export a curve from the site and use Import file instead.
 - Preference bounds, targets and compensation come from the squig.link site you load.
 - Made almost entirely with claude lol. Was created for my own use and decided it might be useful to some poor soul out there. Heavily inspired by graphworks eq. Check them out here https://graph.headphones.com/eq
 

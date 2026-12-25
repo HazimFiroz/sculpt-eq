@@ -86,6 +86,7 @@ function squigBase(u) { // normalise whatever the user pasted into a site/databa
   let p = url.pathname.replace(/\/[^\/]*\.[a-z0-9]+$/i, '/'); if (!p.endsWith('/')) p += '/';
   return 'https://' + url.host + p;
 }
+const sqDbCache = new Map(); // origin → every database found on that site this session
 // squig.link keeps a master list of every site, so a short name like "kr0mka" (or "aden headphones") is enough
 let _sqSites = null;
 async function squigSites() {
@@ -166,7 +167,7 @@ async function squigOpen() {
     }
     status('Loading ' + it.title + '…'); const site = { base, dir, sides, nSamples, name: dbLabel() }, r = await squigFetchPhone(site, it);
     r.curves.forEach(c => addMeas(c.name, c.pts, c.ch, { ...site, item: it }));
-    status(r.curves.length ? `Added ${r.curves.length} measurement${r.curves.length > 1 ? 's' : ''}: ${it.title}${r.used > 1 ? ' (average of ' + r.used + ' samples)' : ''}` : (/hangout\.audio/.test(base) ? 'This site encrypts its measurement files (it is a members-only tool), so they cannot be imported directly. Export the curve from its page and use Import file… instead.' : `Could not download that measurement. Tried: ${r.tried[0] || ''}`)); update(true); if (S.tab === 'meas') renderTab();
+    status(r.curves.length ? `Added ${r.curves.length} measurement${r.curves.length > 1 ? 's' : ''}: ${it.title}${r.used > 1 ? ' (average of ' + r.used + ' samples)' : ''}` : `Could not download that measurement. Tried: ${r.tried[0] || ''}`); update(true); if (S.tab === 'meas') renderTab();
   }
   const curveUrls = name => [dir + 'targets/' + name + ' Target', dir + name + ' Target', dir + 'targets/' + name, dir + name].map(p => rel(p.split('/').map(encodeURIComponent).join('/') + '.txt'));
   async function loadTarget(name) {
@@ -181,13 +182,48 @@ async function squigOpen() {
     try { const html = await get(url); for (const m of [...html.matchAll(/<script[^>]+src=["']([^"']*config[^"']*)["']/gi)]) { if (/squigsites/i.test(m[1])) continue; c = await tryUrl(new URL(m[1], url).href); if (c) return c; } } catch {}
     return await tryUrl(url + 'assets/js/config.js');
   }
+  // where a database keeps its files, read from its config (old graph tool: DIR / PHONE_BOOK; modernGraphTool: CONFIG.PATH)
+  function dbPaths(cfg, b) {
+    const r = p => new URL(p, b).href, modern = /\bconst\s+CONFIG\s*=/.test(cfg); let dir, tdirs, pbUrl;
+    if (modern) {
+      const pm = cfg.match(/PHONE_MEASUREMENT\s*:\s*["']([^"']+)["']/), tm = cfg.match(/TARGET_MEASUREMENT\s*:\s*["']([^"']+)["']/), pb = cfg.match(/PHONE_BOOK\s*:\s*["']([^"']+)["']/);
+      dir = pm ? pm[1] : './data/phones'; if (!dir.endsWith('/')) dir += '/'; tdirs = [(tm ? tm[1] : './data/targets').replace(/\/?$/, '/'), dir]; pbUrl = r(pb ? pb[1] : './data/phone_book.json');
+    } else {
+      dir = (cfg.match(/\bDIR\s*=\s*["']([^"']+)["']/) || [])[1] || 'data/'; if (!dir.endsWith('/')) dir += '/'; tdirs = [dir + 'targets/', dir];
+      const pbm = cfg.match(/\bPHONE_BOOK\s*=\s*["']([^"']+)["']/); pbUrl = r(pbm ? pbm[1] : dir + 'phone_book.json');
+    }
+    return { modern, dir, tdirs, pbUrl };
+  }
+  // a folder counts as a database only if its phone book really loads (a site's front page can carry a config without one)
+  async function isDatabase(u) {
+    try { const cfg = await probe(u); if (!cfg) return false; const book = JSON.parse(await get(dbPaths(cfg, u).pbUrl)); return Array.isArray(book) && book.length > 0; } catch { return false; }
+  }
+  // Every database found on a site, remembered for this session so the buttons don't change as you switch between them.
+  // Candidates: folders the site's pages link to (its front page and the current database), the usual names, and the config's own links.
+  async function discoverDatabases(b, cfg) {
+    const origin = new URL(b).origin + '/', cands = new Set(), known = sqDbCache.get(origin) || new Set();
+    ['iems/', 'iem/', 'headphones/', 'earbuds/'].forEach(x => { cands.add(origin + x); cands.add(new URL('../' + x, b).href); });
+    if (cfg) [...cfg.matchAll(/url\s*:\s*["'](\.{1,2}\/[^"']*)["']/g)].forEach(m => cands.add(new URL(m[1], b).href));
+    for (const page of new Set([origin, b])) {
+      try { const html = await get(page); [...html.matchAll(/href\s*=\s*["']([^"'#?]+)["']/gi)].forEach(m => { let u; try { u = new URL(m[1], page); } catch { return; } if (u.origin + '/' !== origin || /\.[a-z0-9]{2,5}$/i.test(u.pathname)) return; cands.add(u.origin + u.pathname.replace(/\/?$/, '/')); }); } catch {}
+    }
+    cands.delete(origin); known.forEach(u => cands.delete(u));
+    const found = await Promise.all([...cands].slice(0, 24).map(async u => (await isDatabase(u)) ? u : null));
+    found.filter(Boolean).forEach(u => known.add(u)); sqDbCache.set(origin, known); return [...known].sort();
+  }
+  const dbName = u => new URL(u).pathname.split('/').filter(Boolean).join(' ') || 'main'; // "/iem/5128/" reads "iem 5128"
+  function showDatabases(list, current) {
+    const dbs = q('#sqDbs'); dbs.innerHTML = ''; if (list.length < 2 && list[0] === current) return;
+    dbs.innerHTML = '<label>DATABASES ON THIS SITE</label>';
+    list.forEach(u => { const bt = document.createElement('button'); bt.textContent = dbName(u); if (u === current) bt.className = 'pri'; bt.onclick = () => loadSite(u); dbs.append(bt); });
+  }
   // Each load works on its own copies and only takes over the browser's state once everything has arrived.
   // A newer load (another site typed, or a database tab clicked) makes any older one give up, so an old
   // request finishing late can't mix its paths or its database tabs into the new site.
   async function loadSite(url) {
     const gen = ++loadGen, stale = () => gen !== loadGen;
     // forget the previous site straight away: its list, targets and database tabs must not stay clickable
-    base = ''; items = []; ['#sqList', '#sqTargets', '#sqComp', '#sqDbs'].forEach(s => { q(s).innerHTML = ''; }); status('Loading…');
+    base = ''; items = []; ['#sqList', '#sqTargets', '#sqComp'].forEach(s => { q(s).innerHTML = ''; }); q('#sqDbs').querySelectorAll('button').forEach(bt => { bt.className = ''; }); status('Loading…');
     const b = url ? squigBase(url) : await squigResolve(q('#sqUrl').value); if (stale()) return;
     if (!b) return status('Type a site name such as kr0mka, or paste an address.');
     q('#sqUrl').value = b;
@@ -196,16 +232,15 @@ async function squigOpen() {
     try {
       const cfg = await probe(b); if (stale()) return;
       if (!cfg && !navigator.onLine) throw new Error("you seem to be offline. Check your connection and try again");
-      if (!cfg) throw new Error("couldn't find this site's configuration. It may not be a standard squig.link graph tool, or it keeps its data private (Crinacle's hangout.audio does)");
-      const modern = /\bconst\s+CONFIG\s*=/.test(cfg); let pbUrl;
-      if (modern) { // "modernGraphTool" sites keep their paths in CONFIG.PATH
-        const pm = cfg.match(/PHONE_MEASUREMENT\s*:\s*["']([^"']+)["']/), tm = cfg.match(/TARGET_MEASUREMENT\s*:\s*["']([^"']+)["']/), pb = cfg.match(/PHONE_BOOK\s*:\s*["']([^"']+)["']/);
-        dir = pm ? pm[1] : './data/phones'; if (!dir.endsWith('/')) dir += '/'; tdirs = [(tm ? tm[1] : './data/targets').replace(/\/?$/, '/'), dir]; pbUrl = rel(pb ? pb[1] : './data/phone_book.json');
-      } else {
-        dir = (cfg.match(/\bDIR\s*=\s*["']([^"']+)["']/) || [])[1] || 'data/'; if (!dir.endsWith('/')) dir += '/'; tdirs = [dir + 'targets/', dir];
-        const pbm = cfg.match(/\bPHONE_BOOK\s*=\s*["']([^"']+)["']/); pbUrl = rel(pbm ? pbm[1] : dir + 'phone_book.json');
+      if (!cfg) throw new Error("couldn't find this site's configuration. It may not be a standard squig.link graph tool, or its pages have changed");
+      const P = dbPaths(cfg, b), modern = P.modern, pbUrl = P.pbUrl; dir = P.dir; tdirs = P.tdirs;
+      let bookText; try { bookText = await get(pbUrl); } catch (e) {
+        // no phone book here: if this is a site's front page, offer its databases instead of failing
+        const list = await discoverDatabases(b, cfg); if (stale()) return;
+        if (list.length) { showDatabases(list, null); return status('This is the site\'s front page, not a database. Pick one of its databases above.'); }
+        throw e;
       }
-      const bookText = await get(pbUrl); if (stale()) return;
+      if (stale()) return;
       const book = JSON.parse(bookText), seen = new Set(), items2 = [];
       const add = (brand, p) => {
         const name = (Array.isArray(p.name) ? p.name.join(' ') : String(p.name || (Array.isArray(p.file) ? p.file[0] : p.file) || '')).trim(), files = (Array.isArray(p.file) ? p.file : [p.file || p.name]).filter(Boolean), suf = Array.isArray(p.suffix) ? p.suffix : (p.suffix ? [p.suffix] : []);
@@ -231,12 +266,9 @@ async function squigOpen() {
       if (tlist.length) { tg.innerHTML = '<label>TARGETS</label>'; tlist.forEach(x => { const bt = document.createElement('button'); bt.textContent = x.name; bt.onclick = () => loadTarget(x.name); tg.append(bt); }); }
       const bn = cfg.match(/\bpreference_bounds_name\s*=\s*["']([^"']+)["']/), bd = cfg.match(/\bpreference_bounds_dir\s*=\s*["']([^"']+)["']/), dfn = cfg.match(/\bdefault_DF_name\s*=\s*["']([^"']+)["']/);
       S.site = { base: b, dir, tdirs, name: title, targets: tlist, bounds: bn && bd && dfn ? { name: unesc(bn[1]), dir: bd[1].endsWith('/') ? bd[1] : bd[1] + '/', df: unesc(dfn[1]) } : null }; renderStrip();
-      // sibling databases on the same site (e.g. /headphones/ next to /iems/)
-      const cands = new Set(), origin = new URL(b).origin + '/'; ['iems/', 'headphones/', 'earbuds/'].forEach(s => { cands.add(origin + s); cands.add(rel('../' + s)); });
-      [...cfg.matchAll(/url\s*:\s*["'](\.{1,2}\/[^"']*)["']/g)].forEach(m => cands.add(rel(m[1]))); cands.add(origin); cands.delete(b);
-      const found = await Promise.all([...cands].map(async u => (await probe(u)) ? u : null)); if (stale()) return;
-      const dbs = q('#sqDbs'), list = [b, ...found.filter(Boolean)]; dbs.innerHTML = '';
-      if (list.length > 1) { dbs.innerHTML = '<label>DATABASES ON THIS SITE</label>'; list.forEach(u => { const bt = document.createElement('button'); bt.textContent = new URL(u).pathname === '/' ? 'main' : new URL(u).pathname.replace(/\//g, ''); if (u === b) bt.className = 'pri'; bt.onclick = () => loadSite(u); dbs.append(bt); }); }
+      // sibling databases on the same site (e.g. /headphones/ next to /iems/), remembered across switches
+      { const origin = new URL(b).origin + '/', known = sqDbCache.get(origin) || new Set(); known.add(b); sqDbCache.set(origin, known); }
+      const list = await discoverDatabases(b, cfg); if (stale()) return; showDatabases(list, b);
     } catch (e) { if (!stale()) status('Could not load that address: ' + (e.message || e)); }
   }
   q('#sqLoad').onclick = () => loadSite(); q('#sqSearch').oninput = paint; q('#sqUrl').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') loadSite(); }; q('#sqSearch').onkeydown = e => e.stopPropagation();

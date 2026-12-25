@@ -32,7 +32,7 @@ Success means a listener goes from "I have these headphones" to "they sound how 
 
 - Used next to music playing through the default Windows output; changes are heard within moments as Equalizer APO reloads the file.
 - Requires Equalizer APO installed on the listener's playback device; exclusive-mode and ASIO audio bypass it.
-- Measurement data comes from squig.link databases (the app browses any squig.link site, including multi-sample and preference-bound sites) or from exported `.txt`/`.csv` files. Some sites (hangout.audio) encrypt their data and can't be imported.
+- Measurement data comes from squig.link databases (the app browses any squig.link site, including multi-sample and preference-bound sites) or from exported `.txt`/`.csv` files. Some sites encrypt their data and can't be imported.
 - Results travel to other tools: export as Equalizer APO / Peace / AutoEQ parametric text or as a `GraphicEQ:` line (Wavelet, JamesDSP).
 - Distributed as a free installer on GitHub releases and shared on Reddit; it updates itself from GitHub.
 
