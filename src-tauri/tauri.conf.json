@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sculpt EQ",
+  "version": "0.3.0",
+  "identifier": "com.sculpt.eq",
+  "build": {
+    "frontendDist": "../ui",
+    "beforeBuildCommand": "node scripts/build-wasm.mjs",
+    "beforeDevCommand": "node scripts/build-wasm.mjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Hazim Firoz",
+    "copyright": "MIT licence",
+    "shortDescription": "Parametric EQ for Equalizer APO",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": [],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerHooks": "./installer/hooks.nsh"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMxNTkxRDlENDdGOTBDMEQKUldRTkRQbEhuUjFaTWRCaythWUdMZWxjOFpnaXVIWkQ5NlBYQnBJVjEwaGNtOC9uUXM3OGdFTEwK",
+      "endpoints": [
+        "https://github.com/HazimFiroz/sculpt-eq/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "quiet"
+      }
+    }
+  }
+}

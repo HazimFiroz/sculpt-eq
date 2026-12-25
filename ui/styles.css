@@ -12,7 +12,10 @@ button.plain{background:none;border:none}
 button.pri{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
 .top{height:48px;display:flex;align-items:center;gap:12px;padding:0 0 0 16px;-webkit-app-region:drag;flex:none}
 .top button,.top select,.top .pill{-webkit-app-region:no-drag}
-.winspace{width:140px;flex:none}
+.wctl{display:flex;align-self:stretch;margin-left:4px;flex:none}
+.wctl button{width:46px;border:0;border-radius:0;background:transparent;color:var(--txt);font:14px "Segoe UI Symbol","Segoe UI",sans-serif;cursor:default}
+.wctl button:hover{background:var(--line)}.wctl button.x:hover{background:#c42b1c;color:#fff}
+.nowin .wctl{display:none}
 .brand{display:flex;gap:10px;align-items:center;font-weight:700;letter-spacing:.16em;color:var(--acc);font-size:14px}
 .chip,.pill{background:var(--panel2);border:1px solid var(--line);border-radius:20px;display:flex;align-items:center;gap:8px;padding:4px 14px}
 .pill{padding:0 6px 0 4px}
@@ -269,3 +272,39 @@ button.pri:hover{background:var(--acc);filter:brightness(.88)}
 #settingsBtn{white-space:nowrap}
 .pwarn{font-style:normal;color:#e0716c;cursor:help;font-size:13px;margin-right:4px}
 .btn.dim{opacity:.45}
+
+/* drop-down menu (Import ▾) and file drop highlight */
+.pmenu{position:fixed;z-index:60;min-width:260px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 10px 30px #0008;display:flex;flex-direction:column}
+.pmenu button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;background:transparent;border:0;border-radius:7px;padding:7px 10px;color:var(--txt);cursor:pointer}
+.pmenu button:hover{background:var(--panel2)}.pmenu button span{font-size:11px;color:var(--mut)}
+.graph.dropping .gcv{outline:2px dashed var(--acc);outline-offset:-6px}
+
+/* EQ by ear */
+.earstep{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 6px;color:var(--mut)}.earstep b{color:var(--txt);font-size:15px}
+.earrow{display:flex;align-items:center;gap:10px;margin:6px 0 12px}.earrow input{flex:1}.earrow span{font-size:11px;color:var(--mut)}.earrow b{width:70px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* bottom bar: shrink, then wrap, instead of cutting off on narrower windows */
+.dock{flex-wrap:wrap;row-gap:10px}
+.dock .grp{min-width:0;flex:0 1 auto}
+.dock .grp.wide{flex:3 1 340px}
+.dock .grp .row{flex-wrap:wrap;row-gap:6px}
+.dock .grp.levels{min-width:170px;flex:1 1 190px;max-width:340px}
+@media (max-width:1280px){.dock .grp.levels{flex-grow:0}}
+.dock .grp.levels .row{flex-wrap:nowrap}
+#vol{width:auto;flex:1 1 230px;min-width:80px}
+.dock .grp.end{flex:0 0 auto;margin-left:auto}
+.big{min-width:0;padding:16px clamp(14px,1.8vw,28px)}
+@media (max-width:1280px){
+  .dock{gap:8px;padding:10px}
+  .grp{padding:8px 10px}
+  .big{padding:12px 16px;font-size:12px;letter-spacing:.08em}
+  .dock .grp.levels .vl{display:none}
+  .dock select{max-width:150px}
+  .dock .btn{padding:6px 10px}
+  .dock .inl input[type=number]{width:48px}
+}
+
+/* update chip: appears only when a newer version is available; fills like a progress bar while downloading */
+.chip.upd{--p:0%;border-color:var(--acc);color:var(--acc);background:linear-gradient(90deg,var(--accbg) var(--p),transparent var(--p))}
+.chip.upd i{font-style:normal;font-size:12px}.chip.upd.busy{cursor:default}
+.chip.upd[hidden]{display:none}

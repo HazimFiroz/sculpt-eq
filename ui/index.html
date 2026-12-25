@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:">
 <title>Sculpt EQ</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="app">
-  <header class="top">
+  <header class="top" data-tauri-drag-region>
     <div class="brand"><svg width="26" height="22" viewBox="0 0 26 22"><path d="M1 12 C6 2 9 2 13 11 C17 20 20 20 25 8" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round"/></svg><span>SCULPT EQ</span></div>
     <button class="chip" id="apoChip" title="Equalizer APO connection"><i class="led" id="apoLed"></i><span id="apoText">Checking…</span></button>
+    <button class="chip upd" id="updChip" hidden><i>⬇</i><span id="updText"></span></button>
     <div class="pill">
       <select id="presetSel"><option value="">(No Preset)</option></select>
       <i class="dirty" id="dirty" title="Unsaved changes"></i><i class="pwarn" id="presetWarn" style="display:none">⚠</i>
@@ -22,17 +22,17 @@
       <button class="btn" id="autoBtn" title="Auto: set the preamp from the EQ's peak boost">Auto</button>
     </div>
     <span class="badge" id="inspectBadge">INSPECT</span>
-    <span class="grow drag"></span>
+    <span class="grow drag" data-tauri-drag-region></span>
     <button class="ibtn" id="themeBtn" title="Toggle theme">☾</button>
     <button class="btn" id="settingsBtn" title="Appearance, behaviour and Equalizer APO settings">⚙ Settings</button>
-    <span class="winspace"></span>
+    <div class="wctl"><button id="wMin" title="Minimise">&#x2013;</button><button id="wMax" title="Maximise">&#x25A2;</button><button id="wClose" class="x" title="Close">&#x2715;</button></div>
   </header>
 
   <div class="mid">
     <section class="graph" id="graph">
       <div class="gbar" id="gbar">
         <button class="btn pri" id="gSquig" title="Browse a squig.link database">+ squig.link</button>
-        <button class="btn" id="gImport" title="Import a measurement file">Import…</button>
+        <button class="btn" id="gImport" title="Import a measurement, a target curve or EQ filters (or drop files onto the window)">Import ▾</button>
         <span class="sep"></span>
         <button class="btn" id="yScale" title="Vertical scale: the total number of dB shown. Click to cycle 20 / 30 / 40 / 50 dB (Ctrl+wheel also works).">Y-axis scale: 40dB</button>
         <span class="sep"></span>
@@ -96,6 +96,7 @@
       <div class="row">
         <button class="btn" id="cmpMatch" title="Match loudness of B to A">MATCH</button>
         <select id="cmpWeight" title="Loudness weighting"><option value="K">K-weighted</option><option value="A">A-weighted</option><option value="none">Unweighted</option></select>
+        <select id="cmpProg" title="The spectrum assumed for your music when matching loudness. IEC 60268-1 is the standard programme-simulation noise (shaped like typical music); pink noise has equal energy in every octave."><option value="iec">IEC 60268-1 music</option><option value="pink">Pink noise</option></select>
         <span class="mono" id="cmpGain">—</span>
         <label class="inl">offset <input type="number" id="cmpOff" step="0.1" value="0"> dB</label>
       </div>
@@ -114,8 +115,12 @@
 </div>
 <div id="modalRoot"></div>
 <div id="toast"></div>
+<script src="dsp_wasm.js"></script>
+<script src="bridge.js"></script>
 <script src="dsp.js"></script>
 <script src="app.js"></script>
 <script src="panels.js"></script>
+<script src="earmatch.js"></script>
+<script src="update.js"></script>
 </body>
 </html>

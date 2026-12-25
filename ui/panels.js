@@ -7,16 +7,16 @@ function addMeas(name, pts, ch, src) {
   const data = gridFromPts(pts), rough = roughness(data);
   S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: MCOLORS[S.meas.length % MCOLORS.length], pre: rough < 0.25, off: 0, src: src ? src.base : null, srcName: src ? src.name : null, site: src && src.dir ? { dir: src.dir, sides: src.sides, nSamples: src.nSamples } : null, item: src && src.item ? { file: src.item.file, name: src.item.name, title: src.item.title, variant: src.item.variant } : null });
 }
-async function importMeasFile() {
-  const f = await api.openFile('Import measurement (squig.link .txt/.csv export)'); if (!f) return;
+async function importMeasFile(file) {
+  const f = file || await api.openFile('Import measurement (squig.link .txt/.csv export)'); if (!f) return;
   const pts = parseFR(f.text); if (pts.length < 20) return toast('Could not read frequency response data');
   const nm = f.name.replace(/\.(txt|csv)$/i, ''); const ch = / R$/i.test(nm) ? 'R' : / L$/i.test(nm) ? 'L' : 'both';
-  addMeas(nm, pts, ch); toast(`Loaded ${pts.length} points (normalized at 1 kHz)`); update(true); if (S.tab === 'meas') renderTab();
+  addMeas(nm, pts, ch); toast(`Loaded ${nm}. Click its name on the graph to hide it, or its ✕ to remove it.`); update(true); if (S.tab === 'meas') renderTab();
 }
-async function importTargetFile() {
-  const f = await api.openFile('Import target curve (e.g. a Harman .txt from squig.link)'); if (!f) return;
+async function importTargetFile(file) {
+  const f = file || await api.openFile('Import target curve (e.g. a Harman .txt from squig.link)'); if (!f) return;
   const pts = parseFR(f.text); if (pts.length < 10) return toast('Could not read target data');
-  S.target = { name: f.name.replace(/\.(txt|csv)$/i, ''), data: gridFromPts(pts), off: 0 }; S.tgtOn = true; toast('Target loaded'); update(true); if (S.tab === 'meas') renderTab();
+  S.target = { name: f.name.replace(/\.(txt|csv)$/i, '').replace(/\s*target$/i, ''), data: gridFromPts(pts), off: 0 }; S.tgtOn = true; toast('Target loaded: ' + S.target.name); update(true); if (S.tab === 'meas') renderTab();
 }
 function runAutoEQ(opts) {
   opts = opts || {};
@@ -62,7 +62,7 @@ async function loadBounds() {
   try {
     const [u, l] = await Promise.all([get(rel(st.dir + st.name + ' L')), get(rel(st.dir + st.name + ' R'))]);
     const dfp = await fetchSiteTarget(S.site, st.df); if (!dfp) throw new Error('base curve "' + st.df + '" not found');
-    S.bounds = { up: Float64Array.from(GRID, f => interp(u, f)), lo: Float64Array.from(GRID, f => interp(l, f)), df: gridFromPts(dfp), src: S.site.base }; S.tol = true; update(true);
+    S.bounds = { up: gridRaw(u), lo: gridRaw(l), df: gridFromPts(dfp), src: S.site.base }; S.tol = true; update(true);
   } catch (e) { toast('Could not load preference bounds: ' + (e.message || e)); }
 }
 async function pickSiteTarget(name) {
@@ -119,7 +119,7 @@ async function squigFetchPhone(site, it) {
     let curves = []; for (const k of samples) { const pp = await grab(side, k); if (pp) curves.push(pp); }
     if (!curves.length && nS) { const pp = await grab(side, ''); if (pp) curves = [pp]; }
     if (!curves.length) continue; used = Math.max(used, curves.length);
-    const pts = curves.length === 1 ? curves[0] : GRID.map(f => [f, 20 * Math.log10(curves.reduce((a, c) => a + Math.pow(10, interp(c, f) / 20), 0) / curves.length)]);
+    const pts = curves.length === 1 ? curves[0] : Array.from(ampAvg(curves.map(gridRaw)), (v, i) => [GRID[i], v]); // average of the samples
     out.push({ name: `${it.title}${it.variant ? ' (' + it.variant.replace(/^\((.*)\)$/, '$1') + ')' : ''}${sides.length > 1 ? ' ' + side : ''}`, pts, ch: sides.length > 1 ? side : 'both' });
   }
   if (!out.length) { const pts = await fetchFirst([rel(dir + encodeURIComponent(it.file) + '.txt')]); if (pts && pts.length > 20) out.push({ name: it.title, pts, ch: 'both' }); }
@@ -139,9 +139,10 @@ async function squigOpen() {
   <div class="sqlist" id="sqList"></div><div class="sqtg" id="sqTargets"></div><div class="sqtg" id="sqComp"></div><p id="sqStatus"></p>`;
   modal({ title: 'squig.link database', html: h, wide: true, buttons: [{ label: 'Close', value: false }] });
   const root = document.querySelector('#modalRoot .ovl:last-child'), q = s => root.querySelector(s);
-  q('#sqUrl').value = localStorage['sculpt.squig'] || 'https://kr0mka.squig.link/';
-  let base = '', siteName = '', items = [], dir = 'data/', tdirs = [], sides = ['L', 'R'], nSamples = 0;
+  q('#sqUrl').value = store.get('squig') || 'https://kr0mka.squig.link/';
+  let base = '', siteName = '', items = [], dir = 'data/', tdirs = [], sides = ['L', 'R'], nSamples = 0, loadGen = 0;
   const status = t => q('#sqStatus').textContent = t;
+  const setPaths = (d, t) => { dir = d; tdirs = t; };
   const dbLabel = () => { const p = new URL(base).pathname.replace(/\/$/, ''); return siteName + (p ? ' (' + p + ')' : ''); }; // e.g. "Earphones Archive (/headphones)"
   const get = async url => { const r = await api.fetchText(url); if (!r.ok) throw new Error(r.error || 'request failed'); return r.text; };
   const rel = (p, b) => new URL(p, b || base).href;
@@ -180,11 +181,21 @@ async function squigOpen() {
     try { const html = await get(url); for (const m of [...html.matchAll(/<script[^>]+src=["']([^"']*config[^"']*)["']/gi)]) { if (/squigsites/i.test(m[1])) continue; c = await tryUrl(new URL(m[1], url).href); if (c) return c; } } catch {}
     return await tryUrl(url + 'assets/js/config.js');
   }
+  // Each load works on its own copies and only takes over the browser's state once everything has arrived.
+  // A newer load (another site typed, or a database tab clicked) makes any older one give up, so an old
+  // request finishing late can't mix its paths or its database tabs into the new site.
   async function loadSite(url) {
-    status('Loading…'); const b = url ? squigBase(url) : await squigResolve(q('#sqUrl').value); if (!b) return status('Type a site name such as kr0mka, or paste an address.');
-    base = b; q('#sqUrl').value = b; status('Loading…'); items = []; q('#sqList').innerHTML = ''; q('#sqTargets').innerHTML = ''; q('#sqComp').innerHTML = '';
+    const gen = ++loadGen, stale = () => gen !== loadGen;
+    // forget the previous site straight away: its list, targets and database tabs must not stay clickable
+    base = ''; items = []; ['#sqList', '#sqTargets', '#sqComp', '#sqDbs'].forEach(s => { q(s).innerHTML = ''; }); status('Loading…');
+    const b = url ? squigBase(url) : await squigResolve(q('#sqUrl').value); if (stale()) return;
+    if (!b) return status('Type a site name such as kr0mka, or paste an address.');
+    q('#sqUrl').value = b;
+    const rel = p => new URL(p, b).href; // resolved against this load's site, never the shared one
+    let dir, tdirs;
     try {
-      const cfg = await probe(b); if (!cfg) throw new Error("couldn't find this site's configuration. It may not be a standard squig.link graph tool, or it keeps its data private (Crinacle's hangout.audio does)");
+      const cfg = await probe(b); if (stale()) return;
+      if (!cfg) throw new Error("couldn't find this site's configuration. It may not be a standard squig.link graph tool, or it keeps its data private (Crinacle's hangout.audio does)");
       const modern = /\bconst\s+CONFIG\s*=/.test(cfg); let pbUrl;
       if (modern) { // "modernGraphTool" sites keep their paths in CONFIG.PATH
         const pm = cfg.match(/PHONE_MEASUREMENT\s*:\s*["']([^"']+)["']/), tm = cfg.match(/TARGET_MEASUREMENT\s*:\s*["']([^"']+)["']/), pb = cfg.match(/PHONE_BOOK\s*:\s*["']([^"']+)["']/);
@@ -193,20 +204,24 @@ async function squigOpen() {
         dir = (cfg.match(/\bDIR\s*=\s*["']([^"']+)["']/) || [])[1] || 'data/'; if (!dir.endsWith('/')) dir += '/'; tdirs = [dir + 'targets/', dir];
         const pbm = cfg.match(/\bPHONE_BOOK\s*=\s*["']([^"']+)["']/); pbUrl = rel(pbm ? pbm[1] : dir + 'phone_book.json');
       }
-      const book = JSON.parse(await get(pbUrl)), seen = new Set();
+      const bookText = await get(pbUrl); if (stale()) return;
+      const book = JSON.parse(bookText), seen = new Set(), items2 = [];
       const add = (brand, p) => {
         const name = (Array.isArray(p.name) ? p.name.join(' ') : String(p.name || (Array.isArray(p.file) ? p.file[0] : p.file) || '')).trim(), files = (Array.isArray(p.file) ? p.file : [p.file || p.name]).filter(Boolean), suf = Array.isArray(p.suffix) ? p.suffix : (p.suffix ? [p.suffix] : []);
         files.forEach((file, i) => {
           if (seen.has(file)) return; seen.add(file);
           let variant = suf[i] || '';
           if (!variant && files.length > 1) variant = file.replace(new RegExp('^' + reEsc((brand + ' ' + name).trim()) + '\\s*', 'i'), '').replace(new RegExp('^' + reEsc(name) + '\\s*', 'i'), '') || file;
-          const title = `${brand ? brand + ' ' : ''}${name}`.trim(); items.push({ file, name, title, variant, search: (title + ' ' + variant + ' ' + file).toLowerCase() });
+          const title = `${brand ? brand + ' ' : ''}${name}`.trim(); items2.push({ file, name, title, variant, search: (title + ' ' + variant + ' ' + file).toLowerCase() });
         });
       };
       (Array.isArray(book) ? book : []).forEach(br => { if (Array.isArray(br.phones)) br.phones.forEach(p => add(br.name, p)); else if (br.file || br.name) add('', br); });
-      const dc = cfg.match(/\bdefault_channels\s*=\s*\[([^\]]*)\]/); sides = dc ? [...dc[1].matchAll(/["']([^"']+)["']/g)].map(x => x[1]) : ['L', 'R']; if (!sides.length) sides = ['L', 'R'];
-      const ns = cfg.match(/\bnum_samples\s*=\s*(\d+)/); nSamples = ns ? +ns[1] : 0;
-      localStorage['sculpt.squig'] = b; siteName = (cfg.match(/page_title\s*=\s*["']([^"']+)["']/) || [])[1] || new URL(b).host; const title = (cfg.match(/page_title\s*=\s*["']([^"']+)["']/) || [])[1] || b;
+      const dc = cfg.match(/\bdefault_channels\s*=\s*\[([^\]]*)\]/); let sides2 = dc ? [...dc[1].matchAll(/["']([^"']+)["']/g)].map(x => x[1]) : ['L', 'R']; if (!sides2.length) sides2 = ['L', 'R'];
+      const ns = cfg.match(/\bnum_samples\s*=\s*(\d+)/);
+      const pt = (cfg.match(/page_title\s*=\s*["']([^"']+)["']/) || [])[1], title = pt || b;
+      // everything for this site has arrived: it becomes the current one
+      base = b; items = items2; sides = sides2; setPaths(dir, tdirs); nSamples = ns ? +ns[1] : 0; siteName = pt || new URL(b).host;
+      store.set('squig', b);
       status(`${title}: ${items.length} measurements. Click one to add it (left and right are added separately).`); paint();
       const tg = q('#sqTargets'), tlist = []; tg.innerHTML = '';
       const tsrc = modern ? cfg.slice(Math.max(0, cfg.indexOf('TARGET_MANIFEST'))).slice(0, 4000) : ((cfg.match(/const\s+targets\s*=\s*\[([\s\S]*?)\]\s*;/) || [])[1] || '');
@@ -218,10 +233,10 @@ async function squigOpen() {
       // sibling databases on the same site (e.g. /headphones/ next to /iems/)
       const cands = new Set(), origin = new URL(b).origin + '/'; ['iems/', 'headphones/', 'earbuds/'].forEach(s => { cands.add(origin + s); cands.add(rel('../' + s)); });
       [...cfg.matchAll(/url\s*:\s*["'](\.{1,2}\/[^"']*)["']/g)].forEach(m => cands.add(rel(m[1]))); cands.add(origin); cands.delete(b);
-      const dbs = q('#sqDbs'); dbs.innerHTML = '';
-      const found = await Promise.all([...cands].map(async u => (await probe(u)) ? u : null)), list = [b, ...found.filter(Boolean)];
+      const found = await Promise.all([...cands].map(async u => (await probe(u)) ? u : null)); if (stale()) return;
+      const dbs = q('#sqDbs'), list = [b, ...found.filter(Boolean)]; dbs.innerHTML = '';
       if (list.length > 1) { dbs.innerHTML = '<label>DATABASES ON THIS SITE</label>'; list.forEach(u => { const bt = document.createElement('button'); bt.textContent = new URL(u).pathname === '/' ? 'main' : new URL(u).pathname.replace(/\//g, ''); if (u === b) bt.className = 'pri'; bt.onclick = () => loadSite(u); dbs.append(bt); }); }
-    } catch (e) { status('Could not load that address: ' + (e.message || e)); }
+    } catch (e) { if (!stale()) status('Could not load that address: ' + (e.message || e)); }
   }
   q('#sqLoad').onclick = () => loadSite(); q('#sqSearch').oninput = paint; q('#sqUrl').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') loadSite(); }; q('#sqSearch').onkeydown = e => e.stopPropagation();
   squigSites().then(list => { const dl = q('#sqSites'); if (!dl) return; dl.innerHTML = list.flatMap(x => [`<option value="${esc(x.username)}" label="${esc(x.name || '')}">`, ...((x.dbs || []).length > 1 ? x.dbs.slice(1).map(d => `<option value="${esc(x.username + ' ' + d.type.toLowerCase())}">`) : [])]).join(''); });
@@ -357,7 +372,10 @@ function tabMeas(p) {
 }
 function tabGen(p) {
   const hz = G.type === 'pink' ? 'disabled' : '';
-  p.innerHTML = `<h4>Test tone</h4>
+  p.innerHTML = `<h4>EQ by ear <i>no pitch judging needed</i></h4>
+  <p class="note">If sweeps don't work for you because you can't tell a change in pitch from a change in volume, use this instead: you only ever decide which of two sounds is louder.</p>
+  <div class="frow"><button class="pri wide" id="earGo">Start EQ by ear…</button></div>
+  <h4>Test tone</h4>
   <p class="note warn">Plays through your default Windows output (so through Equalizer APO). Start quiet — the maximum is −6 dBFS.</p>
   <div class="frow"><select id="gType"><option value="sine">Sine</option><option value="pink">Pink noise (full band)</option><option value="pink1">Pink noise, 1 octave</option><option value="pink3">Pink noise, 1/3 octave</option></select>
   <select id="gOut"><option value="stereo">Stereo</option><option value="L">Left</option><option value="R">Right</option></select></div>
@@ -375,7 +393,7 @@ function tabGen(p) {
       <p class="note" id="mkPrev"></p>
       <div class="frow"><button class="pri wide" id="mkAdd">Add filter</button><button id="mkClr" title="Remove both marks">Reset marks</button></div></li>
   </ol>`;
-  const q = s => p.querySelector(s); q('#gType').value = G.type; q('#gOut').value = G.out;
+  const q = s => p.querySelector(s); q('#gType').value = G.type; q('#gOut').value = G.out; q('#earGo').onclick = earMatchOpen;
   q('#gType').onchange = e => { G.type = e.target.value; if (G.playing) genStart(); renderTab(); draw(); };
   q('#gOut').onchange = e => { G.out = e.target.value; if (G.playing) genStart(); };
   const setF = f => { G.freq = clamp(f, 20, 20000); q('#gFreq').value = Math.round(Math.log(G.freq / 20) / Math.log(1000) * 1000); q('#gFreqN').value = hzNum(G.freq); genLive(); draw(); };
@@ -411,9 +429,9 @@ function tabChain(p) {
   <p class="note">AHR (checkbox next to TRIM) lowers the preamp by the largest boost across the active filters, tilt, contrast and crossfeed. Turn it off to set the preamp yourself.</p>`;
   const q = s => p.querySelector(s);
   q('#cvLoad').onclick = async () => {
-    const f = await api.openBinary('Load impulse response (WAV)'); if (!f) return;
-    try { const w = parseWav(f.data.buffer.slice(f.data.byteOffset, f.data.byteOffset + f.data.byteLength)); c.path = f.path; c.name = f.name; c.on = true; c.info = `${w.ch.length === 1 ? 'Mono' : w.ch.length + ' channels'}, ${w.rate} Hz, ${(w.ch[0].length / w.rate * 1000).toFixed(0)} ms`; c.resp = irResponse(w.ch[0], w.rate); update(true); toast('Impulse response loaded'); }
-    catch (e) { toast('Could not read WAV: ' + e.message); }
+    try { const f = await api.loadIR(); if (!f) return; // read and analysed by the Rust backend
+      Object.assign(c, { path: f.path, name: f.name, info: f.info, on: true, resp: Float64Array.from(f.resp) }); update(true); toast('Impulse response loaded'); }
+    catch (e) { toast('Could not read WAV: ' + (e.message || e)); }
   };
   if (c.path) { q('#cvX').onclick = () => { Object.assign(c, { path: '', name: '', resp: null, info: '' }); update(true); }; q('#cvOn').onchange = e => { c.on = e.target.checked; update(true); }; q('#cvSwap').onchange = e => { c.swap = e.target.checked; update(false); }; }
 }
@@ -486,10 +504,8 @@ function abxOpen() {
 
 /* ================= export to other apps ================= */
 function graphicEqText() {
-  const o = outBands(S), curve = sumCurve(o.A), peak = Math.max(0, ...Array.from(curve)), pre = S.autoPre ? -peak : S.trim;
-  const at = f => { const i = Math.log(f / 20) / Math.log(1000) * (NG - 1), a = Math.floor(i), b = Math.min(NG - 1, a + 1), t = i - a; return curve[Math.max(0, a)] * (1 - t) + curve[b] * t; };
-  const seen = new Set(), pts = []; for (let i = 0; i < 127; i++) { const f = Math.round(20 * Math.pow(1000, i / 126)); if (seen.has(f)) continue; seen.add(f); pts.push(`${f} ${(at(f) + pre).toFixed(1)}`); }
-  return 'GraphicEQ: ' + pts.join('; ');
+  const curve = sumCurve(outBands(S).A), peak = Math.max(0, ...Array.from(curve));
+  return graphicEq(curve, S.autoPre ? -peak : S.trim);
 }
 async function exportDialog() {
   const html = `<p>Pick the format your other app understands.</p>
@@ -517,6 +533,7 @@ async function openSettings() {
    <h4>Behaviour</h4>
    <label class="chk"><input type="checkbox" id="stIndep"> Auto-EQ corrects left and right separately (off = one linked EQ)</label>
    <label class="chk"><input type="checkbox" id="stAhr"> Include automatic headroom (AHR) in exported presets</label>
+   <label class="chk"><input type="checkbox" id="stTray"> Closing the window keeps Sculpt EQ running in the tray (your EQ stays on either way)</label>
    <h4>Equalizer APO</h4>
    <p class="note">Config folder: <code>${esc(s.dir || '?')}</code><br>Output file: <code>${esc(s.file || '')}</code><br>Sculpt EQ writes its own file and includes it from <code>config.txt</code>, the way Peace does. The EQ keeps running after you close this app.</p>
    <div class="frow"><button id="stDir">Change folder…</button><button id="stDisc">Disconnect</button><button id="stConn">Reconnect</button></div>
@@ -526,12 +543,13 @@ async function openSettings() {
    <div class="frow"><button id="stReset">Reset all settings and saved data…</button></div>
    <h4>About</h4>
    <p class="note">Sculpt EQ <b id="stVer">…</b> · MIT licence · github.com/HazimFiroz/sculpt-eq</p>
+   <div class="frow"><button id="stUpd">Check for updates</button></div>
   </div>`;
   modal({ title: 'Settings', html, wide: true, buttons: [{ label: 'Close', primary: true, value: true }] });
   const root = document.querySelector('#modalRoot .ovl:last-child'), q = x => root.querySelector(x);
   const themeBtns = () => q('#stTheme').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
   api.version().then(v => { q('#stVer').textContent = 'v' + v; });
-  themeBtns(); q('#stZoom').value = String(S.zoom || 1); q('#stLine').value = S.lineW || 1; q('#stLabels').checked = S.labels; q('#stIndep').checked = !!S.matchOpt.indep; q('#stAhr').checked = !!S.ahrExport;
+  themeBtns(); q('#stZoom').value = String(S.zoom || 1); q('#stLine').value = S.lineW || 1; q('#stLabels').checked = S.labels; q('#stIndep').checked = !!S.matchOpt.indep; q('#stAhr').checked = !!S.ahrExport; q('#stTray').checked = S.closeToTray !== false;
   q('#stTheme').querySelectorAll('button').forEach(b => b.onclick = () => { S.theme = b.dataset.v; applyTheme(); themeBtns(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); });
   const wireSw = () => q('#stSw').querySelectorAll('.sw').forEach(b => b.onclick = () => { S.accent = b.dataset.a; applyAppearance(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); }); wireSw();
   q('#stZoom').onchange = e => { S.zoom = +e.target.value; applyAppearance(); persist(); };
@@ -539,18 +557,21 @@ async function openSettings() {
   q('#stLabels').onchange = e => { S.labels = e.target.checked; update(false); };
   q('#stIndep').onchange = e => { S.matchOpt.indep = e.target.checked; persist(); };
   q('#stAhr').onchange = e => { S.ahrExport = e.target.checked; persist(); };
+  q('#stTray').onchange = e => { S.closeToTray = e.target.checked; S.trayNoticeShown = true; if (api.setCloseToTray) api.setCloseToTray(S.closeToTray); persist(); };
   q('#stDir').onclick = async () => { apoSt = Object.assign(apoSt || {}, await api.chooseDir()); await refreshApo(); doWrite(); toast('Config folder updated'); };
   q('#stDisc').onclick = async () => { await api.disconnect(); await refreshApo(); toast('Disconnected'); };
   q('#stConn').onclick = async () => { const x = await api.connect(); await refreshApo(); doWrite(); toast(x.ok ? 'Connected' : x.error); };
+  q('#stUpd').onclick = () => checkForUpdate(true);
   q('#stReset').onclick = async () => {
     const ok = await modal({ title: 'Reset everything?', html: '<p>This clears your settings, presets, loaded curves and the current EQ, then restarts the interface. Your Equalizer APO config file is left as it is.</p>', buttons: [{ label: 'Cancel', value: false }, { label: 'Reset', primary: true, value: true }] });
-    if (ok) { localStorage.clear(); location.reload(); }
+    if (ok) { await store.clear(); location.reload(); }
   };
 }
 
 /* ================= init ================= */
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; renderTab(); persist(); });
-if (S.conv.path && !S.conv.resp) { /* response graph is recomputed after the user reloads the WAV */ }
+// the impulse response's curve isn't saved: re-analyse the WAV (in Rust) so it is back after a restart
+if (S.conv.path && !S.conv.resp && api.irReload) api.irReload(S.conv.path).then(f => { Object.assign(S.conv, { info: f.info, resp: Float64Array.from(f.resp) }); update(true); }, () => { S.conv.info = 'The WAV file could not be read. Load it again.'; });
 const _update = update;
 update = function (full) { _update(full); renderStrip(); };
 $('#abxBtn').onclick = abxOpen; $('#exportCfg').onclick = exportDialog;

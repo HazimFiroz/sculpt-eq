@@ -11,7 +11,8 @@ const S = {
   tilt: { mode: 'full', amt: 0 }, contrast: 0, polarity: false, mono: false, xf: { on: false, preset: 'chumoy', fc: 700, feed: 6 },
   conv: { path: '', name: '', on: true, swap: false, resp: null },
   meas: [], target: null, ttilt: 0, flat: false, normHz: 500, normMode: 'db', normDb: 40, xr: [20, 20000], showEQ: true, showEQover: false, showResult: true, labels: true, tgtOn: true, site: null, bounds: null, matchOpt: { lo: 20, hi: 20000, n: 8, shelf: true, preserve: false, indep: false }, accent: 'white', zoom: 1, lineW: 1,
-  cmp: { flat: false, match: true, weight: 'K', offset: 0 }, slot: 'A', slots: { A: null, B: null },
+  cmp: { flat: false, match: true, weight: 'K', prog: 'iec', offset: 0 }, slot: 'A', slots: { A: null, B: null },
+  closeToTray: true, trayNoticeShown: false,
   preset: '', presetHash: '', inspect: -1, test: false, abx: null, tab: 'bands', mk: { a: null, b: null, arm: null }
 };
 const PSNAP = ['L', 'R', 'M', 'S', 'trim', 'tilt', 'contrast', 'ms', 'xf'];
@@ -62,7 +63,7 @@ const curveOfA = src => sumCurve(outBands(src).A);
 function cmpGain() {
   if (S.slot !== 'B' || !S.slots.A) return 0;
   let g = S.cmp.offset;
-  if (S.cmp.match) g += weightedLevel(curveOfA(S.slots.A), S.cmp.weight) - weightedLevel(curveOfA(S), S.cmp.weight);
+  if (S.cmp.match) g += weightedLevel(curveOfA(S.slots.A), S.cmp.weight, S.cmp.prog) - weightedLevel(curveOfA(S), S.cmp.weight, S.cmp.prog);
   return g;
 }
 const autoPreGain = () => S.autoPre ? -boostOf(S) : 0;
@@ -70,12 +71,11 @@ const finalPre = () => (S.autoPre ? autoPreGain() : S.trim) + S.vol + cmpGain();
 
 /* ================= APO config ================= */
 const fn = (n, d) => (+n).toFixed(d).replace(/\.?0+$/, '') || '0';
-// exact tilt: a straight dB/octave line through 633 Hz, written as an Equalizer APO GraphicEQ (FIR) filter
-const tiltLine = b => `GraphicEQ: 20 ${(b.slope * Math.log2(20 / 633)).toFixed(2)}; 633 0; 20000 ${(b.slope * Math.log2(20000 / 633)).toFixed(2)}`;
-const filterLines = bands => bands.map(b => b.t === 'TILT' ? tiltLine(b) : `Filter: ${b.on ? 'ON' : 'OFF'} ${b.t} Fc ${fn(b.f, 1)} Hz` + (HASGAIN(b.t) ? ` Gain ${(+b.g).toFixed(2).replace(/0$/, '')} dB` : '') + ` Q ${fn(b.q, 3)}`);
+// filter lines (filterLines) and reading filter files (parseConfig) are in the Rust core: crates/dsp/src/apo.rs
 function buildConfig(forFile = true) {
   if (forFile && S.abx) return abxConfig();
   if (forFile && S.test) return '# Sculpt EQ: connection test\nPreamp: -30 dB\n';
+  if (forFile && S.earTest) return `# Sculpt EQ: EQ by ear (EQ off while matching)\nPreamp: ${(S.mute ? -120 : S.vol).toFixed(1)} dB\n`;
   if (forFile && S.bypass) return '# Sculpt EQ: bypassed\n';
   const L = ['# Sculpt EQ'];
   if (forFile && S.inspect >= 0 && act()[S.inspect]) { // inspect: listen to the band's own frequency region only
@@ -96,7 +96,8 @@ function buildConfig(forFile = true) {
   else L.push('Channel: L', ...filterLines(o.A), 'Channel: R', ...filterLines(o.B), 'Channel: all');
   return L.join('\n') + '\n';
 }
-// blind test: "A" = EQ off, "B" = EQ on, both at the same K-weighted loudness; "X" is one of them, picked at random
+// blind test: "A" = EQ off, "B" = EQ on, both at the same loudness (the Compare weighting, IEC 60268-1 programme
+// spectrum by default); "X" is one of them, picked at random
 function abxConfig() {
   const ab = S.abx, show = ab.cur === 'X' ? (ab.xIsEq ? 'eq' : 'flat') : (ab.cur === 'A' ? 'flat' : 'eq');
   const sv = { bypass: S.bypass, mute: S.mute, inspect: S.inspect, test: S.test, slot: S.slot, abx: S.abx, L: S.L, R: S.R, M: S.M, S: S.S, tilt: S.tilt, contrast: S.contrast, xf: S.xf };
@@ -104,28 +105,13 @@ function abxConfig() {
   try {
     if (show === 'eq') text = buildConfig(true);
     else {
-      const eqPre = (sv.autoPre === undefined ? 0 : 0) + ((S.autoPre ? autoPreGain() : S.trim) + S.vol), diff = weightedLevel(curveOfA({ ...S, L: sv.L, R: sv.R, M: sv.M, S: sv.S, tilt: sv.tilt, contrast: sv.contrast, xf: sv.xf }), S.cmp.weight);
+      const eqPre = (S.autoPre ? autoPreGain() : S.trim) + S.vol, diff = weightedLevel(curveOfA({ ...S, L: sv.L, R: sv.R, M: sv.M, S: sv.S, tilt: sv.tilt, contrast: sv.contrast, xf: sv.xf }), S.cmp.weight, S.cmp.prog);
       S.L = []; S.R = []; S.M = []; S.S = []; S.tilt = { mode: 'full', amt: 0 }; S.contrast = 0; S.xf = { ...sv.xf, on: false }; text = buildConfig(true);
       const want = eqPre + diff, flatPre = Math.min(0, want); sv.abx.clamped = want > 0.05;
       text = text.replace(/^Preamp:.*$/m, 'Preamp: ' + flatPre.toFixed(1) + ' dB');
     }
   } finally { Object.assign(S, sv); }
   return '# Sculpt EQ: blind test (' + show + ')\n' + text;
-}
-function parseConfig(text) {
-  const out = { L: [], R: [], pre: null, split: false }; let ch = 'all';
-  text.split(/\r?\n/).forEach(l => {
-    const p = l.match(/^\s*Preamp\s*:\s*(-?[\d.]+)/i); if (p) { out.pre = +p[1]; return; }
-    const c = l.match(/^\s*Channel\s*:\s*(.+)$/i);
-    if (c) { const v = c[1].trim().toUpperCase(); ch = v === 'L' || v === 'FL' || v === '1' ? 'L' : v === 'R' || v === 'FR' || v === '2' ? 'R' : 'all'; if (ch !== 'all') out.split = true; return; }
-    const m = l.match(/^\s*Filter\s*\d*\s*:\s*(ON|OFF)\s+([A-Z]+)(.*)$/i); if (!m) return;
-    let t = m[2].toUpperCase(); if (t === 'LPQ') t = 'LP'; if (t === 'HPQ') t = 'HP'; if (t === 'LS') t = 'LSC'; if (t === 'HS') t = 'HSC';
-    if (!TYPES.includes(t)) return;
-    const r = m[3], fc = r.match(/Fc\s+(-?[\d.]+)/i), g = r.match(/Gain\s+(-?[\d.]+)/i), q = r.match(/\bQ\s+([\d.]+)/i); if (!fc) return;
-    const b = { on: m[1].toUpperCase() === 'ON', t, f: +fc[1], g: g ? +g[1] : 0, q: q ? +q[1] : 0.707, lock: false };
-    if (ch !== 'R') out.L.push(b); if (ch !== 'L') out.R.push(clone(b));
-  });
-  return out;
 }
 let writeT = 0, apoSt = null;
 function scheduleWrite() { clearTimeout(writeT); writeT = setTimeout(doWrite, 100); }
@@ -300,7 +286,6 @@ let cache = {};
 // "Hz": every headphone is set to 60 dB at that frequency. The y axis is centred on the same level.
 const nCache = new Map();
 const memo = (key, fn) => { if (nCache.size > 300) nCache.clear(); if (!nCache.has(key)) nCache.set(key, fn()); return nCache.get(key); };
-const ampAvg = cs => cs.length === 1 ? cs[0] : Float64Array.from(GRID, (_, i) => 20 * Math.log10(cs.reduce((a, c) => a + Math.pow(10, c[i] / 20), 0) / cs.length));
 function normOffset(curves) {
   const avg = ampAvg(curves); if (S.normMode === 'db') return phonOffset(avg, S.normDb);
   const c = Math.log(S.normHz / 20) / Math.log(1000) * (NG - 1), a = Math.max(0, Math.round(c) - 2), b = Math.min(NG - 1, Math.round(c) + 2); let t = 0; for (let i = a; i <= b; i++) t += avg[i]; return 60 - t / (b - a + 1);
@@ -312,7 +297,7 @@ function measSets() {
   const off = m => m.off ? ` (${m.off > 0 ? '+' : ''}${m.off} dB)` : '';
   if (visibleHeadphoneCount() > 1) {
     const g = new Map(); S.meas.forEach(m => { const k = hpKey(m); if (!g.has(k)) g.set(k, []); g.get(k).push(m); });
-    return [...g.values()].filter(ms => ms.some(m => m.on)).map(ms => ({ members: ms, color: ms[0].color, label: ms.length > 1 ? baseName(ms[0]) : ms[0].name + off(ms[0]) }));
+    return [...g.values()].map(ms => ({ members: ms, color: ms[0].color, label: ms.length > 1 ? baseName(ms[0]) : ms[0].name + off(ms[0]) }));
   }
   return S.meas.map(m => ({ members: [m], color: m.color, label: m.name + off(m) }));
 }
@@ -326,7 +311,7 @@ function line(arr, col, w, dash) {
   ctx.beginPath(); for (let i = 0; i < NG; i++) { const c = yc(), x = fx(GRID[i]), y = gy(c + clamp(arr[i] - c, -S.range * 3, S.range * 3)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
   ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
 }
-let marq = null;
+let marq = null, labelBoxes = [], labelHover = -1;
 function draw() {
   if (!W) return; ctx.clearRect(0, 0, W, H);
   const R = S.range, step = R <= 6 ? 1 : R <= 12 ? 2 : R <= 25 ? 5 : 10, mut = css('--mut'), lc = css('--line');
@@ -384,11 +369,21 @@ function draw() {
   if (marq) { ctx.fillStyle = '#ffffff14'; ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 1; const x = Math.min(marq.x0, marq.x1), y = Math.min(marq.y0, marq.y1); ctx.fillRect(x, y, Math.abs(marq.x1 - marq.x0), Math.abs(marq.y1 - marq.y0)); ctx.strokeRect(x + .5, y + .5, Math.abs(marq.x1 - marq.x0), Math.abs(marq.y1 - marq.y0)); }
   // curve labels in the bottom-left, like squig.link
   if (S.labels) {
-    const items = []; if (new Set(S.meas.filter(m => m.on).map(m => m.src || 'unknown')).size > 1) items.push(['⚠ Curves from different rigs are shown together', '#e0716c', true]); if (boundsOk() && S.tol) items.push(['Preference bounds', mut, true]); if (S.target) items.push([S.target.name + ' Target' + (S.flat ? ' (compensated)' : ''), mut, S.tgtOn]);
-    measSets().forEach(st => items.push([st.label, st.color, st.members.some(m => m.on)]));
+    // [text, colour, shown, actions]: target and measurement names can be clicked (hide/show) or removed with their ✕
+    const items = []; if (new Set(S.meas.filter(m => m.on).map(m => m.src || 'unknown')).size > 1) items.push(['⚠ Curves from different rigs are shown together', '#e0716c', true]); if (boundsOk()) items.push(['Preference bounds', mut, S.tol, { toggle: () => { S.tol = !S.tol; } }]);
+    if (S.target) { const tn = S.target.name; items.push([tn + ' Target' + (S.flat ? ' (compensated)' : ''), mut, S.tgtOn, { toggle: () => { S.tgtOn = !S.tgtOn; }, remove: () => { S.target = null; S.flat = false; }, what: tn + ' target' }]); }
+    measSets().forEach(st => items.push([st.label, st.color, st.members.some(m => m.on), { toggle: () => { const v = !st.members.some(m => m.on); st.members.forEach(m => { m.on = v; }); }, remove: () => { S.meas = S.meas.filter(m => !st.members.includes(m)); }, what: st.label }]));
     const nb = act().filter(b => b.on).length, anyR = anyRes; if (anyR) items.push(['Result with EQ' + (S.flat && S.target ? ' (compensated)' : ''), css('--acc'), true]); if (nb && hasEQ && (anyRes ? S.showEQover : S.showEQ)) items.push([`EQ curve — ${!S.ms && S.edit !== 'linked' ? 'L ' + S.L.filter(b => b.on).length + ' · R ' + S.R.filter(b => b.on).length + ' filters' : nb + ' filter' + (nb > 1 ? 's' : '')}`, anyR ? css('--grn') : css('--acc'), true]);
     ctx.font = 'bold 14px Segoe UI'; ctx.textAlign = 'left'; const maxW = (W - PAD.l - PAD.r) * 0.6;
-    items.forEach((it, i) => { let t = it[0]; while (ctx.measureText(t).width > maxW && t.length > 8) t = t.slice(0, -2); if (t !== it[0]) t += '…'; ctx.globalAlpha = it[2] ? 0.95 : 0.35; ctx.fillStyle = it[1] === mut || it[1] === css('--acc') || it[1] === css('--grn') || it[1] === '#e0716c' ? it[1] : tc(it[1]); ctx.fillText(t, PAD.l + 12, H - PAD.b - 10 - (items.length - 1 - i) * 19); });
+    labelBoxes = [];
+    items.forEach((it, i) => {
+      let t = it[0]; while (ctx.measureText(t).width > maxW && t.length > 8) t = t.slice(0, -2); if (t !== it[0]) t += '…';
+      const x = PAD.l + 12, y = H - PAD.b - 10 - (items.length - 1 - i) * 19, w = ctx.measureText(t).width, a = it[3], hov = labelHover === labelBoxes.length && a;
+      ctx.globalAlpha = it[2] ? 0.95 : 0.35; ctx.fillStyle = it[1] === mut || it[1] === css('--acc') || it[1] === css('--grn') || it[1] === '#e0716c' ? it[1] : tc(it[1]); ctx.fillText(t, x, y);
+      if (hov) { ctx.fillRect(x, y + 3, w, 1.5); }
+      if (a && a.remove) { ctx.globalAlpha = hov ? 0.95 : 0.3; ctx.font = 'bold 13px Segoe UI'; ctx.fillText('✕', x + w + 10, y); ctx.font = 'bold 14px Segoe UI'; }
+      if (a) labelBoxes.push({ x0: x - 4, x1: x + w + (a.remove ? 28 : 4), xx: x + w + 4, y0: y - 15, y1: y + 5, a });
+    });
     ctx.globalAlpha = 1;
   }
   if (S.lockEdit) { ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.font = '11px Segoe UI'; ctx.fillText('🔒 editing locked', W - 18, PAD.t + 16); }
@@ -399,6 +394,11 @@ let drag = null;
 cv.onpointerdown = e => {
   if (e.button !== 0) return; const [x, y] = pos(e), h = hit(x, y), multi = e.ctrlKey || e.shiftKey || e.metaKey;
   if (S.mk.arm) { const f = Math.round(clamp(xf(x), 20, 20000)); S.mk[S.mk.arm] = f; S.mk.arm = null; $('#graph').classList.remove('arming'); if (window.renderTab) renderTab(); draw(); return; }
+  const lb = h < 0 ? labelBoxes.find(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) : null;
+  if (lb) { // a curve's name on the graph: click hides/shows it, its ✕ removes it
+    if (lb.a.remove && x >= lb.xx) { const w = lb.a.what; lb.a.remove(); toast('Removed ' + w); } else lb.a.toggle();
+    labelHover = -1; update(true); if (S.tab === 'meas' && window.renderTab) renderTab(); return;
+  }
   if (h >= 0) {
     if (multi) { toggleSel(h); update(false); return; }
     if (!isSel(h)) selectOnly(h); S.sel = h; const a = act();
@@ -409,7 +409,7 @@ cv.onpointerdown = e => {
 cv.onpointermove = e => {
   const [x, y] = pos(e); if (x > PAD.l && x < W - PAD.r && y > PAD.t) $('#readout').textContent = `${Math.round(xf(x))} Hz · ${yg(y).toFixed(1)} dB`; $('#readout').style.opacity = 1;
   if (marq) { marq.x1 = x; marq.y1 = y; draw(); return; }
-  if (!drag) return; const k = e.shiftKey ? 0.2 : 1, dx = (x - drag.x0) * k, dy = (y - drag.y0) * k;
+  if (!drag) { const li = labelBoxes.findIndex(b => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1); if (li !== labelHover) { labelHover = li; cv.style.cursor = li >= 0 ? 'pointer' : ''; cv.title = li >= 0 ? (labelBoxes[li].a.remove ? 'Click to hide or show this curve. Click ✕ to remove it.' : 'Click to hide or show') : ''; draw(); } return; } const k = e.shiftKey ? 0.2 : 1, dx = (x - drag.x0) * k, dy = (y - drag.y0) * k;
   const ratio = Math.pow(2, dx / (W - PAD.l - PAD.r) * Math.log2(S.xr[1] / S.xr[0])), dg = -dy / (H - PAD.t - PAD.b) * 2 * S.range, a = act();
   drag.base.forEach(s => { const b = a[s.i]; if (!b || s.lock) return; b.f = clamp(s.f * ratio, 20, 20000); if (HASGAIN(b.t)) b.g = clamp(Math.round((s.g + dg) * 10) / 10, -30, 30); });
   changed(false);
@@ -441,7 +441,8 @@ function addBand() {
   if (m) { const tg = tgtData() || new Float64Array(NG), cur = smooth(md(m), 6).map((v, i) => v + eqFor(m.ch)[i]); let bi = 0, bv = 0; for (let i = 0; i < NG; i++) { if (GRID[i] > 12000) break; const e = Math.abs(tg[i] - cur[i]); if (e > bv) { bv = e; bi = i; } } f = GRID[bi]; }
   act().push(defaultBand(Math.round(f))); selectOnly(act().length - 1); changed();
 }
-const presets = () => { try { return JSON.parse(localStorage['sculpt.presets'] || '{}'); } catch { return {}; } };
+const presets = () => clone(store.get('presets') || {});
+const savePresets = p => store.set('presets', p);
 // a preset remembers which headphone(s) it was fitted for, so it isn't silently applied to a different one
 const hpNow = () => { const vis = S.meas.filter(m => m.on); return { names: [...new Set(vis.map(baseName))], src: [...new Set(vis.map(m => m.srcName || m.src).filter(Boolean))] }; };
 const shortName = n => n.length > 28 ? n.slice(0, 27) + '…' : n;
@@ -452,7 +453,7 @@ const hashNow = () => JSON.stringify(PSNAP.map(k => S[k]));
 function fillPresets() { const s = $('#presetSel'), all = presets(); s.length = 1; Object.keys(all).forEach(k => s.add(new Option(k + (all[k].for && all[k].for.names.length ? ' \u2014 ' + all[k].for.names[0].slice(0, 28) : ''), k))); s.value = S.preset || ''; }
 function applyPreset(p) { pushHist(); PSNAP.forEach(k => { if (p[k] !== undefined) S[k] = clone(p[k]); }); if (!S.ms) { const split = !sameBands(S.L, S.R); if (split) S.R = clone(S.L); S.edit = 'linked'; if (split) toast('Left and right had different EQs, so the left one is used for both. Ctrl+Z undoes it.'); } else S.edit = 'M'; selectOnly(-1); update(true); }
 $('#presetSel').onchange = async e => {
-  const all = presets(), k = e.target.value, p = all[k], prev = S.preset, store = () => { localStorage['sculpt.presets'] = JSON.stringify(all); };
+  const all = presets(), k = e.target.value, p = all[k], prev = S.preset, saveAll = () => savePresets(all);
   if (!k) { // "(No Preset)" means no EQ: clear it (undoable)
     applyPreset({ L: [], R: [], M: [], S: [], tilt: { mode: 'full', amt: 0 }, contrast: 0, ms: false, xf: { ...S.xf, on: false } }); S.edit = 'linked'; S.preset = ''; S.presetHash = ''; update(true); toast('EQ cleared. Press Ctrl+Z to bring it back'); return;
   }
@@ -460,7 +461,7 @@ $('#presetSel').onchange = async e => {
   if (p && !p.for && !p.generic && loaded) { // saved before presets recorded their headphone
     const now = hpNow(), r = await modal({ title: 'Which headphone is this preset for?', html: `<p><b>${esc(k)}</b> was saved before presets recorded their headphone, so I can't tell whether it suits <b>${esc(now.names.join(', '))}</b>. An EQ fitted to one headphone usually doesn't suit another.</p><p>Tell me once and I'll remember.</p>`, buttons: [{ label: 'Cancel', value: false }, { label: 'Apply once', value: 'once' }, { label: 'Works with any headphone', value: 'any' }, { label: "It's for " + shortName(now.names[0]), primary: true, value: 'this' }] });
     if (!r) { e.target.value = prev || ''; return; }
-    if (r === 'this') { p.for = hpNow(); store(); fillPresets(); } else if (r === 'any') { p.generic = true; store(); }
+    if (r === 'this') { p.for = hpNow(); saveAll(); fillPresets(); } else if (r === 'any') { p.generic = true; saveAll(); }
   } else {
     const mm = presetMismatch(p);
     if (mm) {
@@ -472,16 +473,17 @@ $('#presetSel').onchange = async e => {
   if (doLoad && !(await loadPresetHeadphone(p))) toast('Could not download that headphone, so I applied the EQ without it');
   S.preset = k; if (p) { applyPreset(p); S.presetHash = hashNow(); update(false); }
 };
-$('#presetUpdate').onclick = () => { if (!S.preset) return toast('Pick a preset first, or use Save New'); const p = presets(); p[S.preset] = presetData(); localStorage['sculpt.presets'] = JSON.stringify(p); S.presetHash = hashNow(); update(false); toast('Preset updated'); };
+$('#presetUpdate').onclick = () => { if (!S.preset) return toast('Pick a preset first, or use Save New'); const p = presets(); p[S.preset] = presetData(); savePresets(p); S.presetHash = hashNow(); update(false); toast('Preset updated'); };
 $('#presetSave').onclick = async () => {
   const n = await modal({ title: 'Save new preset', input: '', buttons: [{ label: 'Cancel', value: null }, { label: 'Save', primary: true, value: true }] }); if (!n) return;
-  const p = presets(); p[n] = presetData(); localStorage['sculpt.presets'] = JSON.stringify(p); S.preset = n; S.presetHash = hashNow(); fillPresets(); update(false); toast('Preset saved');
+  const p = presets(); p[n] = presetData(); savePresets(p); S.preset = n; S.presetHash = hashNow(); fillPresets(); update(false); toast('Preset saved');
 };
-$('#importCfg').onclick = async () => {
-  const f = await api.openFile('Import filters (Equalizer APO / squig.link / AutoEQ text)'); if (!f) return; const r = parseConfig(f.text); if (!r.L.length && !r.R.length) return toast('No filters found');
+async function importFilters(file) {
+  const f = file || await api.openFile('Import filters (Equalizer APO / squig.link / AutoEQ text)'); if (!f) return; const r = parseConfig(f.text); if (!r.L.length && !r.R.length) return toast('No filters found');
   if (!r.L.length) r.L = clone(r.R); // a file with right-channel filters only
   pushHist(); S.ms = false; S.L = r.L; S.R = r.split && !sameBands(r.L, r.R) ? clone(r.L) : r.R; S.edit = 'linked'; if (r.pre != null && !S.autoPre) S.trim = r.pre; selectOnly(-1); update(true); toast(`Imported ${r.L.length} filters${r.split && !sameBands(r.L, r.R) ? '. The file had separate left and right EQs, so the left one is used for both (Ctrl+Z undoes it)' : ''}`);
-};
+}
+$('#importCfg').onclick = () => importFilters();
 $('#exportCfg').onclick = async () => { if (await api.saveFile('sculpt-eq-preset.txt', buildConfig(false))) toast('Exported (tilt and contrast are written as normal filters)'); };
 $('#sortBands').onclick = () => { pushHist(); act().sort((a, b) => a.f - b.f); selectOnly(-1); changed(); };
 $('#addBand').onclick = addBand;
@@ -514,6 +516,7 @@ $('#abCopy').onclick = () => { const o = S.slot === 'A' ? 'B' : 'A'; S.slots[o] 
 $('#cmpFlat').onchange = e => { const flat = e.target.value === 'flat', onB = S.slot === 'B'; if (flat === S.cmp.flat) return; if (onB) setSlot('A'); S.cmp.flat = flat; if (onB) { setSlot('B'); if (flat) toast('B is now a flat reference'); } else update(false); };
 $('#cmpMatch').onclick = () => { S.cmp.match = !S.cmp.match; update(false); };
 $('#cmpWeight').onchange = e => { S.cmp.weight = e.target.value; update(false); };
+$('#cmpProg').onchange = e => { S.cmp.prog = e.target.value; update(false); };
 $('#cmpOff').onchange = e => { S.cmp.offset = +e.target.value || 0; update(false); };
 // preamp: dragging the slider takes over from Auto; Auto recalculates it from the peak boost
 $('#preSl').onpointerdown = () => pushHist();
@@ -549,12 +552,30 @@ $('#shot').onclick = async () => {
   try { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const x = c.getContext('2d'); x.fillStyle = css('--graphbg'); x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 0);
     const blob = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Graph copied to the clipboard'); } catch (e) { toast('Could not copy the graph'); }
 };
-$('#gSquig').onclick = () => squigOpen(); $('#gImport').onclick = () => importMeasFile();
+$('#gSquig').onclick = () => squigOpen();
+$('#gImport').onclick = e => popMenu(e.currentTarget, [
+  ['Measurement…', 'A headphone\'s frequency response (.txt / .csv)', () => importMeasFile()],
+  ['Target…', 'A target curve such as Harman, to aim Auto-EQ at', () => importTargetFile()],
+  ['EQ filters…', 'Equalizer APO, Peace, AutoEQ or squig.link filter text', () => importFilters()]]);
+// drop files anywhere on the window: filter lists become the EQ; curves become a target (if the name says so) or a measurement
+const looksLikeTarget = n => /target|harman|\bdf\b|diffuse|free.?field|iso.?11904|\bief\b/i.test(n);
+async function importDropped(f) {
+  const cfg = parseConfig(f.text); if (cfg.L.length || cfg.R.length) return importFilters(f);
+  if (parseFR(f.text).length < 10) return toast(f.name + ': no frequency response or filters found');
+  const r = await modal({ title: 'Import ' + f.name, html: '<p>Is this a measurement of a headphone, or a target to aim for?</p>', buttons: [{ label: 'Cancel', value: false }, { label: 'Measurement', value: 'meas', primary: !looksLikeTarget(f.name) }, { label: 'Target', value: 'target', primary: looksLikeTarget(f.name) }] });
+  if (r === 'meas') importMeasFile(f); else if (r === 'target') importTargetFile(f);
+}
+document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('#graph').classList.add('dropping'); } });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('#graph').classList.remove('dropping'); });
+document.addEventListener('drop', async e => {
+  e.preventDefault(); $('#graph').classList.remove('dropping');
+  for (const file of [...(e.dataTransfer ? e.dataTransfer.files : [])]) { if (file.size > 20 * 1024 * 1024) { toast(file.name + ' is too large'); continue; } await importDropped({ name: file.name, text: await file.text() }); }
+});
 // theme: "dark", "light" or "system" (follows the Windows light/dark setting live)
 const isLight = () => S.theme === 'light' || (S.theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches);
 $('#themeBtn').onclick = () => { S.theme = isLight() ? 'dark' : 'light'; applyTheme(); update(false); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'system') { applyTheme(); update(false); } });
-function applyTheme() { const lt = isLight(); document.body.classList.toggle('light', lt); $('#themeBtn').textContent = lt ? '☀' : '☾'; const c = lt ? ['#f1f1f2', '#1b1b1d'] : ['#0e0e10', '#c9c9cd']; api.overlay({ color: c[0], symbol: c[1] }); applyAppearance(); }
+function applyTheme() { const lt = isLight(); document.body.classList.toggle('light', lt); $('#themeBtn').textContent = lt ? '☀' : '☾'; applyAppearance(); }
 const ACCENTS = {
   white: { name: 'White', dark: ['#f2f2f3', '#26262a', '#0e0e10'], light: ['#1b1b1d', '#e9e9eb', '#ffffff'] },
   blue: { name: 'Blue', dark: ['#6ea8ff', '#1c2a44', '#06101f'], light: ['#2563eb', '#dbe7ff', '#ffffff'] },
@@ -601,7 +622,7 @@ function update(full = true) {
   $('#nzDb').classList.toggle('on', S.normMode === 'db'); $('#nzHz').classList.toggle('on', S.normMode !== 'db'); if (document.activeElement !== $('#normDb')) $('#normDb').value = S.normDb; if (document.activeElement !== $('#normHz')) $('#normHz').value = S.normHz;
   Object.keys(ZOOMS).forEach(id => $('#' + id).classList.toggle('on', S.xr[0] === ZOOMS[id][0] && S.xr[1] === ZOOMS[id][1]));
   document.querySelectorAll('#abSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === S.slot));
-  $('#cmpFlat').value = S.cmp.flat ? 'flat' : 'slot'; $('#cmpMatch').classList.toggle('on', S.cmp.match); $('#cmpWeight').value = S.cmp.weight; $('#cmpOff').value = S.cmp.offset;
+  $('#cmpFlat').value = S.cmp.flat ? 'flat' : 'slot'; $('#cmpMatch').classList.toggle('on', S.cmp.match); $('#cmpWeight').value = S.cmp.weight; $('#cmpProg').value = S.cmp.prog || 'iec'; $('#cmpOff').value = S.cmp.offset;
   const cg = cmpGain(); $('#cmpGain').textContent = S.slot === 'B' ? (cg >= 0 ? '+' : '') + cg.toFixed(1) + ' dB' : '—';
   $('#muteBtn').className = 'big mute' + (S.mute ? ' on' : ''); $('#bypassBtn').className = 'big' + (S.bypass ? ' on' : '');
   { const pv = S.autoPre ? autoPreGain() : S.trim; $('#preSl').value = pv; if (document.activeElement !== $('#preN')) $('#preN').value = pv.toFixed(1); $('#autoBtn').classList.toggle('on', S.autoPre); } $('#vol').value = S.vol; $('#volV').textContent = S.vol.toFixed(1) + ' dB';
@@ -612,22 +633,35 @@ function update(full = true) {
   paintStatus(); api.trayState({ bypass: S.bypass, mute: S.mute }); scheduleWrite();
   clearTimeout(saveT); saveT = setTimeout(persist, 400);
 }
-const PERSIST = ['L', 'R', 'M', 'S', 'edit', 'ms', 'trim', 'vol', 'autoPre', 'ahrExport', 'ctl', 'range', 'theme', 'tol', 'smooth', 'tilt', 'contrast', 'polarity', 'mono', 'xf', 'mute', 'bypass', 'matchOpt', 'ttilt', 'flat', 'normHz', 'normMode', 'normDb', 'xr', 'showEQ', 'showEQover', 'showResult', 'labels', 'tgtOn', 'site', 'accent', 'zoom', 'lineW', 'cmp', 'preset', 'presetHash', 'tab'];
+const PERSIST = ['L', 'R', 'M', 'S', 'edit', 'ms', 'trim', 'vol', 'autoPre', 'ahrExport', 'ctl', 'range', 'theme', 'tol', 'smooth', 'tilt', 'contrast', 'polarity', 'mono', 'xf', 'mute', 'bypass', 'matchOpt', 'ttilt', 'flat', 'normHz', 'normMode', 'normDb', 'xr', 'showEQ', 'showEQover', 'showResult', 'labels', 'tgtOn', 'site', 'accent', 'zoom', 'lineW', 'cmp', 'preset', 'presetHash', 'tab', 'closeToTray', 'trayNoticeShown'];
 function persist() {
   try {
     const o = {}; PERSIST.forEach(k => o[k] = S[k]);
     o.meas = S.meas.map(m => ({ ...m, data: Array.from(m.data, v => +v.toFixed(2)) })); o.target = S.target ? { off: S.target.off || 0, name: S.target.name, data: Array.from(S.target.data, v => +v.toFixed(2)) } : null;
     o.nz2 = 1; o.ui2 = 1; o.ui4 = 1; o.bounds = S.bounds ? { up: Array.from(S.bounds.up, v => +v.toFixed(2)), lo: Array.from(S.bounds.lo, v => +v.toFixed(2)), df: Array.from(S.bounds.df, v => +v.toFixed(2)), src: S.bounds.src } : null; o.conv = { path: S.conv.path, name: S.conv.name, on: S.conv.on, swap: S.conv.swap };
-    localStorage['sculpt.state'] = JSON.stringify(o);
+    store.set('state', o);
   } catch {}
 }
 function restore() {
-  let o = null; try { o = JSON.parse(localStorage['sculpt.state']); } catch {}
+  const o = store.get('state');
   if (o) { PERSIST.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); S.meas = (o.meas || []).map(m => ({ ...m, data: Float64Array.from(m.data) })); S.meas.forEach((m, i) => { if (!MCOLORS.includes(m.color)) m.color = MCOLORS[i % MCOLORS.length]; }); /* old grey curves get real colours back */ S.target = o.target ? { off: o.target.off || 0, name: o.target.name, data: Float64Array.from(o.target.data) } : null; if (!o.ui4 && !S.ms && !sameBands(S.L, S.R)) { S.R = clone(S.L); S.edit = 'linked'; } /* one-time: start linked, as asked */ if (!o.ui2) { S.matchOpt.indep = false; if (!S.ms && sameBands(S.L, S.R)) S.edit = 'linked'; } /* linked editing is the default */ if (!o.nz2) { S.normMode = 'db'; S.normDb = 40; S.normHz = 500; } /* one-time reset to squig.link's defaults */ if (o.bounds) S.bounds = { up: Float64Array.from(o.bounds.up), lo: Float64Array.from(o.bounds.lo), df: Float64Array.from(o.bounds.df), src: o.bounds.src }; if (o.conv) Object.assign(S.conv, o.conv); }
   else { S.L = [defaultBand(60), defaultBand(1000), defaultBand(8000)]; S.R = clone(S.L); }
   if (S.tab === undefined) S.tab = 'bands';
 }
 restore(); applyTheme(); fillPresets();
+// closing the window: hide to the tray (the EQ keeps running either way: Equalizer APO applies it), or quit
+if (api.setCloseToTray) api.setCloseToTray(S.closeToTray !== false);
+window.closeWindow = async () => {
+  if (S.closeToTray !== false && !S.trayNoticeShown) {
+    const r = await modal({ title: 'Sculpt EQ keeps running in the tray', html: '<p>Closing the window hides Sculpt EQ to the system tray (by the clock). Click the tray icon to bring it back, or right-click it and choose <b>Quit</b>.</p><p>Your EQ stays on either way: Equalizer APO applies it, even when Sculpt EQ is not running. You can change what closing does in Settings.</p>', buttons: [{ label: 'Quit instead', value: 'quit' }, { label: 'OK', primary: true, value: 'ok' }] });
+    if (!r) return;
+    S.trayNoticeShown = true; if (r === 'quit') { S.closeToTray = false; if (api.setCloseToTray) await api.setCloseToTray(false); }
+  }
+  clearTimeout(saveT); persist(); if (api.win) api.win.close();
+};
+// save the session before the window hides or the app quits (instead of waiting for the usual short delay)
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(saveT); persist(); } });
+if (api.onBeforeQuit) api.onBeforeQuit(() => { clearTimeout(saveT); persist(); });
 new ResizeObserver(resize).observe($('#gcv')); resize(); update(true);
 if (window.initPanels) initPanels();
 refreshApo().then(() => { if (apoSt.exists && apoSt.writable) doWrite(); });

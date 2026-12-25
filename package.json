@@ -1,43 +1,17 @@
 {
   "name": "sculpt-eq",
-  "version": "0.2.4",
+  "version": "0.3.0",
+  "private": true,
   "description": "Parametric EQ front-end for Equalizer APO with squig.link measurement import and auto-match",
-  "main": "main.js",
+  "author": "Hazim Firoz",
+  "license": "MIT",
   "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win"
+    "wasm": "node scripts/build-wasm.mjs",
+    "start": "tauri dev",
+    "dist": "tauri build",
+    "test": "cargo test --workspace && node scripts/build-wasm.mjs"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.1.8"
-  },
-  "author": "Hazim Firoz",
-  "build": {
-    "appId": "com.sculpt.eq",
-    "productName": "Sculpt EQ",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "*.js",
-      "*.html",
-      "*.css",
-      "tray.png",
-      "package.json",
-      "!node_modules/electron*/**"
-    ],
-    "extraResources": [],
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "signAndEditExecutable": false
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "artifactName": "Sculpt-EQ-Setup-${version}.${ext}"
-    }
-  },
-  "license": "MIT"
+    "@tauri-apps/cli": "^2"
+  }
 }

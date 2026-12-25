@@ -1,6 +1,10 @@
 node_modules/
 dist/
+target/
+src-tauri/gen/
+ui/dsp_wasm.js
 *.log
 .claude/
 .DS_Store
 Thumbs.db
+release/
