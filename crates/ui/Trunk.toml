@@ -1,0 +1,9 @@
+# trunk build --config crates/ui/Trunk.toml   (from the repository root; or: npm run ui)
+[build]
+target = "index.html"
+dist = "../../ui-dist"
+filehash = false # served from inside the app, so there is no cache to defeat
+minify = "never" # the stylesheet stays readable in the inspector
+
+[watch]
+watch = ["src", "index.html", "../dsp/src", "../../ui/styles.css", "../../ui/fonts.css"]

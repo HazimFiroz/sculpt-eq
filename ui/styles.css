@@ -259,6 +259,7 @@ body.light .ovl{background:rgba(30,28,24,.38)}
 .frow label{color:var(--mut);font-size:12.5px}
 .frow input[type=range]{flex:1;min-width:90px}
 .frow .wide,button.wide{flex:1}
+.tadj label{flex:0 0 104px}.tadj small{font:400 10.5px var(--mono);opacity:.8;white-space:nowrap}.tadj select{flex:1;min-width:0}
 .chk{display:flex;gap:9px;align-items:center;margin:7px 0;color:var(--ink2)}
 .note{color:var(--mut);font-size:12.5px;margin:6px 0;line-height:1.5}.note.warn{color:var(--ink2)}
 .lnk2{border:0;height:auto;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px}.lnk2:hover{color:var(--redtx);border:0}

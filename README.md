@@ -2,7 +2,7 @@
 
 A desktop parametric EQ for Windows that drives [Equalizer APO](https://sourceforge.net/projects/equalizerapo/). It adds a graph you can drag, [squig.link](https://squig.link) measurement import, and an Auto-EQ that fits your headphones to a target.
 
-Since 0.3 it is written in Rust: the filter maths, loudness and Auto-EQ are a Rust library that runs as WebAssembly inside the interface, and the app around it is [Tauri](https://tauri.app) instead of Electron. The installer is a fraction of the size and Auto-EQ is about 15 times faster.
+It is written in Rust: the interface ([Leptos](https://leptos.dev)), the filter maths, loudness and Auto-EQ run as WebAssembly, and the app around them is [Tauri](https://tauri.app) instead of Electron. The installer is a fraction of the size and Auto-EQ is about 15 times faster.
 
 It does not process audio itself. It writes a config file (`sculpt-eq.txt`) into Equalizer APO's `config` folder and includes it from `config.txt`, the same way Peace does. Equalizer APO applies the EQ system-wide, and it keeps running after you close this app.
 
@@ -52,14 +52,14 @@ The installer is not code-signed, so Windows SmartScreen may show "Windows prote
 
 ## Run from source (developers)
 
-Needs [Rust](https://rustup.rs) (stable, with `rustup target add wasm32-unknown-unknown`), Node.js 18+ and the Visual Studio C++ build tools.
+Needs [Rust](https://rustup.rs) (stable, with `rustup target add wasm32-unknown-unknown`), [Trunk](https://trunkrs.dev) (`cargo install trunk --locked`), Node.js 18+ and the Visual Studio C++ build tools.
 
 ```
 npm install
 npm start
 ```
 
-or double-click `start.bat`. `npm test` runs the Rust tests and rebuilds the WebAssembly.
+or double-click `start.bat`. `npm run start:test` starts a copy with its own data that writes to a scratch folder instead of Equalizer APO. `npm test` runs the Rust tests.
 
 ## Build the installer
 
@@ -67,7 +67,7 @@ or double-click `start.bat`. `npm test` runs the Rust tests and rebuilds the Web
 npm run dist
 ```
 
-The installer is written to `target/release/bundle/nsis/`. It is not code-signed, so Windows SmartScreen may warn on first run.
+The installer is written to `target/release/bundle/nsis/`. It is not code-signed, so Windows SmartScreen may warn on first run. An installer you build yourself also comes without the signature the updater checks; it installs and works the same.
 
 ## First launch
 
@@ -91,13 +91,12 @@ A/B compare and the blind test match levels from the EQ's own response: it is we
 | Path | What it does |
 | --- | --- |
 | `crates/dsp` | The Rust core: filters, the frequency grid, ISO 226 loudness and equal-loudness contours, IEC 60268-1 weighting, Auto-EQ fitting, WAV impulse responses, Equalizer APO text |
-| `crates/dsp-wasm` | Its WebAssembly interface for the UI (`scripts/build-wasm.mjs` embeds it in `ui/dsp_wasm.js`) |
+| `crates/ui` | The interface, written with [Leptos](https://leptos.dev) and compiled to WebAssembly |
+| `crates/ui/src/model` | What the app knows: bands, presets, curves, targets, colours, undo, the Equalizer APO output |
+| `crates/ui/src/components` | The page: header, graph, side panel and its tabs, control strip, dialogs |
+| `crates/ui/tests/golden` | Saved sessions and the exact output they must give |
 | `src-tauri` | The desktop app: Equalizer APO files, file dialogs, downloads, storage, the 0.2.x import, tray |
-| `ui/index.html`, `ui/styles.css` | Interface |
-| `ui/dsp.js`, `ui/bridge.js` | UI helpers and the calls into Rust (WebAssembly and app commands) |
-| `ui/app.js` | State, graph, band editing, Equalizer APO config output |
-| `ui/panels.js`, `ui/earmatch.js` | Curves, Tone, Tests and Chain tabs, squig.link browser, blind test, export, EQ by ear |
-| `scripts/parity.mjs` | Checks the Rust maths against the 0.2.x JavaScript it replaced |
+| `ui/styles.css`, `ui/fonts.css` | Styles and fonts |
 
 ## License
 

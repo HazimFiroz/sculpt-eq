@@ -1,0 +1,6 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sculpt EQ (test)",
+  "identifier": "com.sculpt.eq.leptos-dev",
+  "bundle": { "active": false, "createUpdaterArtifacts": false }
+}

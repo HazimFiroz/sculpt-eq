@@ -1,5 +1,5 @@
 // Sculpt EQ: a parametric EQ front end for Equalizer APO.
-// The interface (ui/) runs in WebView2; its DSP is the Rust `sculpt-dsp` crate compiled to WebAssembly.
+// The interface (crates/ui) runs in WebView2 as WebAssembly, with the DSP of the `sculpt-dsp` crate.
 // This process owns everything else: Equalizer APO's files, file dialogs, downloads, storage and the tray.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -10,7 +10,7 @@ mod updater;
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -25,7 +25,9 @@ struct Tray {
 }
 struct Ctx {
     store: store::Store,
-    /// Equalizer APO config folder chosen by the user (None = the default under Program Files).
+    /// Equalizer APO config folder used until the user chooses one.
+    default_apo_dir: PathBuf,
+    /// Equalizer APO config folder chosen by the user (None = the default).
     apo_dir: Mutex<Option<PathBuf>>,
     tray: Mutex<Option<Tray>>,
     /// Closing the window hides it to the tray (the default) instead of quitting.
@@ -33,7 +35,7 @@ struct Ctx {
 }
 impl Ctx {
     fn apo_dir(&self) -> PathBuf {
-        self.apo_dir.lock().unwrap().clone().unwrap_or_else(apo::default_dir)
+        self.apo_dir.lock().unwrap().clone().unwrap_or_else(|| self.default_apo_dir.clone())
     }
     fn settings_path(&self) -> PathBuf {
         self.store.dir().join("settings.json")
@@ -258,8 +260,22 @@ fn build_tray(app: &AppHandle) -> tauri::Result<Tray> {
     Ok(Tray { bypass, mute })
 }
 
-/// Import 0.2.x presets and session the first time this version runs.
-fn migrate_once(ctx: &Ctx) {
+/// The app people install. Development builds under another identifier must not touch the EQ that is playing.
+const SHIPPING_ID: &str = "com.sculpt.eq";
+
+/// Equalizer APO's own folder for the shipping app, a scratch folder inside `data` for any other identifier.
+fn default_apo_dir(identifier: &str, data: &Path) -> PathBuf {
+    if identifier == SHIPPING_ID {
+        return apo::default_dir();
+    }
+    let dir = data.join("apo-scratch");
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+/// Import 0.2.x presets and session the first time this version runs. The Equalizer APO folder is only imported by
+/// the shipping app (see `default_apo_dir`).
+fn migrate_once(ctx: &Ctx, shipping: bool) {
     let marker = ctx.store.dir().join("imported-from-0.2.txt");
     if marker.exists() || !ctx.store.is_empty() {
         return;
@@ -272,7 +288,7 @@ fn migrate_once(ctx: &Ctx) {
             found.push(k);
         }
     }
-    if let Some(d) = migrate::electron_config_dir(&old) {
+    if let Some(d) = migrate::electron_config_dir(&old).filter(|_| shipping) {
         let _ = store::write_atomic(&ctx.settings_path(), json!({ "configDir": d }).to_string().as_bytes());
         found.push("configDir".into());
     }
@@ -289,8 +305,9 @@ fn main() {
         .manage(updater::Pending::default())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
-            let ctx = Ctx { store: store::Store::new(dir), apo_dir: Mutex::new(None), tray: Mutex::new(None), close_to_tray: AtomicBool::new(true) };
-            migrate_once(&ctx);
+            let id = &app.config().identifier;
+            let ctx = Ctx { default_apo_dir: default_apo_dir(id, &dir), store: store::Store::new(dir), apo_dir: Mutex::new(None), tray: Mutex::new(None), close_to_tray: AtomicBool::new(true) };
+            migrate_once(&ctx, id == SHIPPING_ID);
             if let Some(d) = std::fs::read_to_string(ctx.settings_path()).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()).and_then(|v| v["configDir"].as_str().map(PathBuf::from)) {
                 *ctx.apo_dir.lock().unwrap() = Some(d);
             }
@@ -361,4 +378,20 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sculpt EQ");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_shipping_app_defaults_to_the_real_equalizer_apo_folder() {
+        let shipped: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let dev: Value = serde_json::from_str(include_str!("../tauri.test.conf.json")).unwrap();
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(default_apo_dir(shipped["identifier"].as_str().unwrap(), d.path()), apo::default_dir());
+        let scratch = default_apo_dir(dev["identifier"].as_str().unwrap(), d.path());
+        assert_eq!(scratch, d.path().join("apo-scratch"));
+        assert!(scratch.is_dir());
+    }
 }

@@ -63,13 +63,16 @@ impl Store {
         write_atomic(&path, text.as_bytes())
     }
 
-    /// Delete the stored data (Settings → Reset). Backups are kept.
+    /// Delete the stored data (Settings → Reset). The `.bak` goes too, or `load_all` would bring the old
+    /// presets back; the dated copies in `backups/` are kept.
     pub fn clear(&self) -> Result<(), String> {
         let _g = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         for k in KEYS {
             let p = self.file(k);
-            if p.exists() {
-                fs::remove_file(&p).map_err(|e| e.to_string())?;
+            for p in [p.with_extension("json.bak"), p] {
+                if p.exists() {
+                    fs::remove_file(&p).map_err(|e| e.to_string())?;
+                }
             }
         }
         Ok(())
@@ -147,6 +150,24 @@ mod tests {
         assert_eq!(s.load_all()["presets"].as_object().unwrap().len(), 1);
         s.clear().unwrap();
         assert!(s.is_empty());
+    }
+
+    #[test]
+    fn nothing_is_loaded_after_clear() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = Store::new(dir.path().to_path_buf());
+        s.set("presets", &json!({"A": {"L": []}})).unwrap();
+        s.set("presets", &json!({"A": {"L": []}, "B": {"L": []}})).unwrap();
+        s.set("state", &json!({"vol": -3})).unwrap();
+        s.set("squig", &json!("https://example.squig.link/")).unwrap();
+        assert!(dir.path().join("presets.json.bak").exists());
+        s.clear().unwrap();
+        assert!(s.load_all().is_empty());
+        // also after a restart
+        assert!(Store::new(dir.path().to_path_buf()).load_all().is_empty());
+        // the dated copy still has the presets
+        let kept = read_json(&dir.path().join("backups").join(format!("presets-{}.json", today()))).unwrap();
+        assert_eq!(kept.as_object().unwrap().len(), 2);
     }
 
     #[test]

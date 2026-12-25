@@ -6,7 +6,7 @@
 
 web
 
-(A Windows desktop app: Tauri 2 with the interface in WebView2. The interface is plain HTML, CSS and JavaScript in `ui/`; the signal maths is Rust compiled to WebAssembly.)
+(A Windows desktop app: Tauri 2 with the interface in WebView2. The interface is Rust too, built with Leptos and compiled to WebAssembly together with the signal maths. Its styles are plain CSS in `ui/`.)
 
 ## Users
 

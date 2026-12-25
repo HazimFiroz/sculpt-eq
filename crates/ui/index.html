@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sculpt EQ</title>
+<link data-trunk rel="css" href="../../ui/fonts.css">
+<link data-trunk rel="css" href="../../ui/styles.css">
+<link data-trunk rel="copy-dir" href="../../ui/fonts">
+<link data-trunk rel="rust" data-bin="sculpt-ui" data-cargo-profile-release="wasm" data-wasm-opt="s" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">
+</head>
+<body>
+<!-- icon set: one 1.4px stroke on a 16px grid -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 2v6M4.6 4.2a5 5 0 1 0 6.8 0"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 16 16"><path d="M4 7.5h8V13H4zM5.8 7.5V5.6a2.2 2.2 0 0 1 4.4 0v1.9"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 16 16"><path d="M4 7.5h8V13H4zM5.8 7.5V5.6a2.2 2.2 0 0 1 4.3-.7"/></symbol>
+    <symbol id="i-listen" viewBox="0 0 16 16"><path d="M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 16 16"><path d="M5.5 4 3 6.5 5.5 9M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 16 16"><path d="M10.5 4 13 6.5 10.5 9M13 6.5H6.5a3.5 3.5 0 0 0 0 7H9"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 3v10M3 5l2-2 2 2M11 13V3M9 11l2 2 2-2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3.5M8 11.6v.9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5 3.5v9M11 3.5v9"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 16 16"><path d="M1.5 8c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 4 0"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16"><path d="M12.5 10A5.5 5.5 0 0 1 6 3.5a5.5 5.5 0 1 0 6.5 6.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12"/><rect x="9" y="2.5" width="2.6" height="3" fill="var(--bg)"/><rect x="4" y="6.5" width="2.6" height="3" fill="var(--bg)"/><rect x="10" y="10.5" width="2.6" height="3" fill="var(--bg)"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v9M4.5 8 8 11.5 11.5 8M3 13.5h10"/></symbol>
+    <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13.5v-9M4.5 8 8 4.5 11.5 8M3 2.5h10"/></symbol>
+    <symbol id="i-move" viewBox="0 0 16 16"><path d="M2.5 8h10M9.5 5l3 3-3 3"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5"/></symbol>
+    <symbol id="i-caret" viewBox="0 0 16 16"><path d="M4.5 6.5 8 10l3.5-3.5"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M3.5 8.5h9"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><path d="M3.5 3.5h9v9h-9z"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 16 16"><path d="M3.5 5.5h7v7h-7zM5.5 5.5v-2h7v7h-2"/></symbol>
+    <symbol id="i-pk" viewBox="0 0 24 16"><path d="M2 13H7C10 13 10 3 12 3S14 13 17 13H22"/></symbol>
+    <symbol id="i-lsc" viewBox="0 0 24 16"><path d="M2 4H7C11 4 11 12 16 12H22"/></symbol>
+    <symbol id="i-hsc" viewBox="0 0 24 16"><path d="M2 12H8C13 12 13 4 17 4H22"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 16"><path d="M2 8H9C13 8 14 3 16 3S19 13 22 13"/></symbol>
+  </defs>
+</svg>
+</body>
+</html>

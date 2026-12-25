@@ -6,10 +6,11 @@
   "author": "Hazim Firoz",
   "license": "MIT",
   "scripts": {
-    "wasm": "node scripts/build-wasm.mjs",
+    "ui": "trunk build --release --config crates/ui/Trunk.toml",
     "start": "tauri dev",
-    "dist": "tauri build",
-    "test": "cargo test --workspace && node scripts/build-wasm.mjs"
+    "start:test": "tauri dev --config src-tauri/tauri.test.conf.json",
+    "dist": "node scripts/dist.mjs",
+    "test": "cargo test --workspace"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

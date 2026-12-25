@@ -4,15 +4,15 @@
   "version": "0.3.2",
   "identifier": "com.sculpt.eq",
   "build": {
-    "frontendDist": "../ui",
-    "beforeBuildCommand": "node scripts/build-wasm.mjs",
-    "beforeDevCommand": "node scripts/build-wasm.mjs"
+    "frontendDist": "../ui-dist",
+    "beforeBuildCommand": "npm run ui",
+    "beforeDevCommand": { "script": "npm run ui", "wait": true }
   },
   "app": {
     "withGlobalTauri": true,
     "windows": [],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {
