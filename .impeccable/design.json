@@ -1,0 +1,782 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T14:44:38+00:00",
+  "title": "Design System: Sculpt EQ",
+  "extensions": {
+    "colorMeta": {
+      "charcoal": {
+        "role": "neutral",
+        "displayName": "Charcoal",
+        "canonical": "#121212",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "charcoal-raised": {
+        "role": "neutral",
+        "displayName": "Charcoal Raised",
+        "canonical": "#181817",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Bone",
+        "canonical": "#e8e4da",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "bone-soft": {
+        "role": "neutral",
+        "displayName": "Bone Soft",
+        "canonical": "#c9c5bb",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "ash": {
+        "role": "neutral",
+        "displayName": "Ash",
+        "canonical": "#9d998f",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "smoke": {
+        "role": "neutral",
+        "displayName": "Smoke",
+        "canonical": "#5c5a55",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#242423",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#3a3936",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "grid-minor": {
+        "role": "neutral",
+        "displayName": "Grid Minor",
+        "canonical": "#1c1c1b",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "grid-major": {
+        "role": "neutral",
+        "displayName": "Grid Major",
+        "canonical": "#302f2c",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "signal-red": {
+        "role": "primary",
+        "displayName": "Signal Red",
+        "canonical": "#ff3d2e",
+        "tonalRamp": [
+          "#3d0d08",
+          "#6b170f",
+          "#9c2116",
+          "#c92b1d",
+          "#ff3d2e",
+          "#ff7a6e",
+          "#ffb2aa",
+          "#ffe5e2"
+        ]
+      },
+      "signal-red-text": {
+        "role": "primary",
+        "displayName": "Signal Red Text",
+        "canonical": "#ff5d4f",
+        "tonalRamp": [
+          "#3d0d08",
+          "#6b170f",
+          "#9c2116",
+          "#c92b1d",
+          "#ff3d2e",
+          "#ff7a6e",
+          "#ffb2aa",
+          "#ffe5e2"
+        ]
+      },
+      "signal-wash": {
+        "role": "primary",
+        "displayName": "Signal Wash",
+        "canonical": "#1f1a19",
+        "tonalRamp": [
+          "#3d0d08",
+          "#6b170f",
+          "#9c2116",
+          "#c92b1d",
+          "#ff3d2e",
+          "#ff7a6e",
+          "#ffb2aa",
+          "#ffe5e2"
+        ]
+      },
+      "steel": {
+        "role": "secondary",
+        "displayName": "Steel",
+        "canonical": "#7fa6c2",
+        "tonalRamp": [
+          "#15232e",
+          "#243c4e",
+          "#3d6f93",
+          "#5a89ab",
+          "#7fa6c2",
+          "#a3c0d4",
+          "#c8dbe7",
+          "#eaf2f7"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#efece4",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Paper Raised",
+        "canonical": "#e7e3d9",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#1a1918",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-ink-soft": {
+        "role": "neutral",
+        "displayName": "Paper Ink Soft",
+        "canonical": "#34322e",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-ash": {
+        "role": "neutral",
+        "displayName": "Paper Ash",
+        "canonical": "#5c5953",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-smoke": {
+        "role": "neutral",
+        "displayName": "Paper Smoke",
+        "canonical": "#9a958a",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-hairline": {
+        "role": "neutral",
+        "displayName": "Paper Hairline",
+        "canonical": "#dad5c9",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-hairline-strong": {
+        "role": "neutral",
+        "displayName": "Paper Hairline Strong",
+        "canonical": "#bcb6a8",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-grid-minor": {
+        "role": "neutral",
+        "displayName": "Paper Grid Minor",
+        "canonical": "#e3dfd4",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-grid-major": {
+        "role": "neutral",
+        "displayName": "Paper Grid Major",
+        "canonical": "#c7c1b3",
+        "tonalRamp": [
+          "#1a1918",
+          "#2b2a27",
+          "#45433f",
+          "#5f5c56",
+          "#8a867d",
+          "#b3afa5",
+          "#d8d4ca",
+          "#f2efe8"
+        ]
+      },
+      "paper-red": {
+        "role": "primary",
+        "displayName": "Paper Red",
+        "canonical": "#e0301e",
+        "tonalRamp": [
+          "#3d0d08",
+          "#6b170f",
+          "#9c2116",
+          "#c92b1d",
+          "#ff3d2e",
+          "#ff7a6e",
+          "#ffb2aa",
+          "#ffe5e2"
+        ]
+      },
+      "paper-red-text": {
+        "role": "primary",
+        "displayName": "Paper Red Text",
+        "canonical": "#b5251a",
+        "tonalRamp": [
+          "#3d0d08",
+          "#6b170f",
+          "#9c2116",
+          "#c92b1d",
+          "#ff3d2e",
+          "#ff7a6e",
+          "#ffb2aa",
+          "#ffe5e2"
+        ]
+      },
+      "paper-wash": {
+        "role": "primary",
+        "displayName": "Paper Wash",
+        "canonical": "#f4e4df",
+        "tonalRamp": [
+          "#3d0d08",
+          "#6b170f",
+          "#9c2116",
+          "#c92b1d",
+          "#ff3d2e",
+          "#ff7a6e",
+          "#ffb2aa",
+          "#ffe5e2"
+        ]
+      },
+      "paper-steel": {
+        "role": "secondary",
+        "displayName": "Paper Steel",
+        "canonical": "#3d6f93",
+        "tonalRamp": [
+          "#15232e",
+          "#243c4e",
+          "#3d6f93",
+          "#5a89ab",
+          "#7fa6c2",
+          "#a3c0d4",
+          "#c8dbe7",
+          "#eaf2f7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface default, legend, copy."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog headings."
+      },
+      "band-name": {
+        "displayName": "Band Name",
+        "purpose": "The open band's name in the editor."
+      },
+      "label": {
+        "displayName": "Label Caps",
+        "purpose": "Small tracked uppercase section and field labels."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The Sculpt EQ wordmark in the header."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Numbers and data only: fields, band values, units, axis labels."
+      },
+      "numeric-readout": {
+        "displayName": "Numeric Readout",
+        "purpose": "The value under each dial."
+      },
+      "status-dot": {
+        "displayName": "Status Dot",
+        "purpose": "The Equalizer APO status readout only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "modal-lift",
+        "value": "0 18px 50px rgba(0,0,0,.45)",
+        "purpose": "The dialog only, over a dimmed overlay (rgba(8,8,8,.62) dark, rgba(30,28,24,.38) light)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "toast-step",
+        "value": "opacity .09s steps(2)",
+        "purpose": "Toasts snap in and out in two steps; the interface otherwise does not animate."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "short",
+        "value": "max-height: 800px"
+      },
+      {
+        "name": "narrow",
+        "value": "1150px"
+      },
+      {
+        "name": "compact",
+        "value": "1280px"
+      },
+      {
+        "name": "laptop",
+        "value": "1366px"
+      }
+    ],
+    "measurementPalette": {
+      "schemes": {
+        "steel": [
+          "#7fa6c2",
+          "#e0a656",
+          "#6cc2ae",
+          "#a993dc",
+          "#a3c46f",
+          "#8fc7e8"
+        ],
+        "teal": [
+          "#6cc2ae",
+          "#a993dc",
+          "#e0a656",
+          "#7fa6c2",
+          "#a3c46f",
+          "#d8c66a"
+        ],
+        "green": [
+          "#8cc66b",
+          "#6f9be6",
+          "#e0a656",
+          "#a993dc",
+          "#6cc2ae",
+          "#d8c66a"
+        ],
+        "safe": [
+          "#56b4e9",
+          "#e69f00",
+          "#3fbf96",
+          "#cc79a7",
+          "#f0e442",
+          "#4a8fd4"
+        ]
+      },
+      "default": "steel",
+      "rules": "No neutrals, no reds; L and R on opposite hues at similar brightness; each colour has a light-theme partner (CSCHEMES in ui/dsp.js). Custom colours allowed with clash warnings."
+    },
+    "curveForms": {
+      "left": "first scheme colour, 1.5px solid",
+      "right": "second scheme colour, 1.5px solid",
+      "target": "ash 1.4px dotted [2,4]",
+      "result": "bone 2.6px solid",
+      "eq": "red 2.2px (1.2px under a result line)",
+      "selectedBand": "red 1px with 10% red fill",
+      "convolution": "smoke 1.2px dashed [6,3]"
+    },
+    "accentOptions": {
+      "signal": {
+        "dark": [
+          "#ff3d2e",
+          "#ff5d4f",
+          "#121212",
+          "#1f1a19"
+        ],
+        "light": [
+          "#e0301e",
+          "#b5251a",
+          "#ffffff",
+          "#f4e4df"
+        ]
+      },
+      "amber": {
+        "dark": [
+          "#ffb02e",
+          "#ffbd52",
+          "#121212",
+          "#1e1b14"
+        ],
+        "light": [
+          "#c77c00",
+          "#8f5900",
+          "#ffffff",
+          "#f4ead6"
+        ]
+      },
+      "green": {
+        "dark": [
+          "#3ecf6e",
+          "#5ad884",
+          "#121212",
+          "#151d17"
+        ],
+        "light": [
+          "#1f8f45",
+          "#17733a",
+          "#ffffff",
+          "#dfefe3"
+        ]
+      },
+      "blue": {
+        "dark": [
+          "#4d8dff",
+          "#76a6ff",
+          "#121212",
+          "#161b24"
+        ],
+        "light": [
+          "#2f63d9",
+          "#2450b3",
+          "#ffffff",
+          "#e1e8f6"
+        ]
+      },
+      "bone": {
+        "dark": [
+          "#e8e4da",
+          "#e8e4da",
+          "#121212",
+          "#1e1e1c"
+        ],
+        "light": [
+          "#1a1918",
+          "#1a1918",
+          "#ffffff",
+          "#e2ded3"
+        ]
+      },
+      "order": "[--red, --redtx, --onred, --sel]; plus the Windows accent colour, adjusted for contrast"
+    },
+    "panel": {
+      "defaultWidth": "404px",
+      "min": "320px",
+      "max": "620px",
+      "keyboardStep": "16px",
+      "collapsible": true
+    },
+    "icons": {
+      "source": "inline SVG <symbol id=\"i-*\"> in ui/index.html",
+      "stroke": 1.4,
+      "linecap": "square",
+      "linejoin": "miter",
+      "size": "16px"
+    }
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Square outlined default button.",
+      "html": "<button class=\"ds-btn\">Import</button>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-btn{cursor:pointer;background:none;border:1px solid var(--hair2);border-radius:0;height:28px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);font:500 13px/1.35 var(--sans)} .ds-btn:hover{border-color:var(--mut)} .ds-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-btn:active{background:var(--bg2)} "
+    },
+    {
+      "name": "Red Key",
+      "kind": "button",
+      "refersTo": "red-key",
+      "description": "The single most important action: Auto-EQ to the loaded target.",
+      "html": "<button class=\"ds-btn ds-redkey\">Auto-EQ to Harman</button>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-btn{cursor:pointer;background:none;border:1px solid var(--hair2);border-radius:0;height:28px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);font:500 13px/1.35 var(--sans)} .ds-btn:hover{border-color:var(--mut)} .ds-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-btn:active{background:var(--bg2)} .ds-redkey{background:var(--red);border-color:var(--red);color:var(--onred);font-weight:600;height:32px;padding:0 16px} .ds-redkey:hover{border-color:var(--red);filter:brightness(1.08)}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Filled bone confirming action in dialogs and steps.",
+      "html": "<button class=\"ds-btn ds-pri\">Save</button>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-btn{cursor:pointer;background:none;border:1px solid var(--hair2);border-radius:0;height:28px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);font:500 13px/1.35 var(--sans)} .ds-btn:hover{border-color:var(--mut)} .ds-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-btn:active{background:var(--bg2)} .ds-pri{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}"
+    },
+    {
+      "name": "Key Switch",
+      "kind": "button",
+      "refersTo": "key",
+      "description": "The only on/off control: prints its state and lights a red lamp when on.",
+      "html": "<button class=\"ds-btn ds-key\">Bypass</button> <button class=\"ds-btn ds-key on\">Match loudness</button>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-btn{cursor:pointer;background:none;border:1px solid var(--hair2);border-radius:0;height:28px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);font:500 13px/1.35 var(--sans)} .ds-btn:hover{border-color:var(--mut)} .ds-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-btn:active{background:var(--bg2)} .ds-key{position:relative;padding:0 22px 0 10px;font-size:12.5px;color:var(--ink2)} .ds-key::after{content:\"\";position:absolute;right:8px;top:50%;width:5px;height:5px;margin-top:-2.5px;background:var(--hair2)} .ds-key.on{background:var(--ink);border-color:var(--ink);color:var(--bg)} .ds-key.on::after{background:var(--red)}"
+    },
+    {
+      "name": "Segmented Switch",
+      "kind": "chip",
+      "refersTo": "seg-option",
+      "description": "Pick one of several; the chosen cell fills bone.",
+      "html": "<div class=\"ds-seg\"><button class=\"on\">All</button><button>Bass</button><button>Mids</button><button>Treble</button></div>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-seg{display:inline-flex;border:1px solid var(--hair2)} .ds-seg button{cursor:pointer;background:none;border:0;border-left:1px solid var(--hair2);border-radius:0;height:26px;padding:0 10px;font:500 12.5px var(--sans);color:var(--mut)} .ds-seg button:first-child{border-left:0} .ds-seg button:hover{color:var(--ink)} .ds-seg button:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-seg button:active{color:var(--ink)} .ds-seg button.on{background:var(--ink);color:var(--bg)}"
+    },
+    {
+      "name": "Numeric Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Mono value with its unit inside a square frame.",
+      "html": "<span class=\"ds-fld\"><input value=\"1000\"><span class=\"u\">Hz</span></span>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-fld{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--hair2);height:28px;padding:0 8px 0 0;background:var(--bg)} .ds-fld:focus-within{border-color:var(--ink)} .ds-fld input{background:none;border:0;outline:none;width:56px;text-align:right;color:var(--ink);caret-color:var(--red);padding:0 2px 0 8px;font:400 12.5px var(--mono)} .ds-fld:hover{border-color:var(--mut)} .ds-fld .u{color:var(--mut);font:400 11px var(--mono)}"
+    },
+    {
+      "name": "Band Row",
+      "kind": "custom",
+      "refersTo": "band-row",
+      "description": "Numbered band list row; selected rows take the wash, a red outline and a red number.",
+      "html": "<div class=\"ds-brow\"><span class=\"idx\">01</span><span class=\"nm\">Bass shelf</span><span>105</span><span>+4.5</span><span>0.71</span></div><div class=\"ds-brow sel\"><span class=\"idx\">02</span><span class=\"nm\">Presence dip</span><span>3150</span><span>-2.0</span><span>2.40</span></div><div class=\"ds-brow off\"><span class=\"idx\">03</span><span class=\"nm\">Air</span><span>10k</span><span>+1.0</span><span>0.70</span></div>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-brow{display:grid;grid-template-columns:24px minmax(0,1fr) 58px 50px 44px;align-items:center;gap:0 6px;height:34px;width:340px;border-top:1px solid var(--hair);font:400 11.5px var(--mono);color:var(--mut);text-align:right;cursor:pointer} .ds-brow .idx{text-align:left} .ds-brow .nm{font:500 13px var(--sans);color:var(--ink2);text-align:left} .ds-brow:hover{background:var(--bg2)} .ds-brow:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-brow:active{background:var(--bg2)} .ds-brow.sel{background:var(--sel);outline:1px solid var(--red);outline-offset:-1px} .ds-brow.sel .idx{color:var(--redtx)} .ds-brow.sel .nm{color:var(--ink)} .ds-brow.off .nm{text-decoration:line-through;color:var(--mut)}"
+    },
+    {
+      "name": "Waveform Rail Tabs",
+      "kind": "nav",
+      "refersTo": "seg-option",
+      "description": "Tabs sit under a full-width waveform whose bars swell into a peak over each tab; the open tab's peak is tallest and red.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"on\">Bands</button><button>Curves</button><button>Tone</button><button>Compare</button></nav>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-tabs{display:flex;align-items:flex-end;gap:18px;height:46px;padding:0 22px;border-bottom:1px solid var(--hair2)} .ds-tabs button{cursor:pointer;background:none;border:0;height:46px;padding:0 4px 8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;color:var(--mut);font:500 13px var(--sans)} .ds-tabs button::before{content:\"\";width:1px;height:8px;background:var(--mut)} .ds-tabs button:hover{color:var(--ink)} .ds-tabs button:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-tabs button:active{color:var(--ink)} .ds-tabs button.on{color:var(--ink);font-weight:600} .ds-tabs button.on::before{width:4px;height:13px;background:none;border-left:1px solid var(--red);border-right:1px solid var(--red)}"
+    },
+    {
+      "name": "Calibrated Slider",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Printed tick scale, hairline track, red index thumb.",
+      "html": "<input class=\"ds-range\" type=\"range\" min=\"0\" max=\"100\" value=\"40\">",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-range{-webkit-appearance:none;appearance:none;width:200px;height:24px;cursor:pointer;background:linear-gradient(var(--hair2),var(--hair2)) 0 15px/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--mut) 0 1px,transparent 1px 10%) 0 2px/100% 7px no-repeat,repeating-linear-gradient(90deg,var(--dim) 0 1px,transparent 1px 2%) 0 6px/100% 3px no-repeat} .ds-range::-webkit-slider-runnable-track{height:24px;background:none} .ds-range::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:20px;background:var(--red);border:0;margin-top:2px} .ds-range:hover::-webkit-slider-thumb{background:var(--redtx)} .ds-range:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-range:active::-webkit-slider-thumb{background:var(--redtx)}"
+    },
+    {
+      "name": "Modal",
+      "kind": "card",
+      "refersTo": "modal",
+      "description": "The only surface with a shadow.",
+      "html": "<div class=\"ds-mdl\"><h3>Export EQ</h3><p>Your EQ stays on either way.</p><div class=\"btns\"><button>Cancel</button><button class=\"pri\">Save</button></div></div>",
+      "css": ":host{--bg:#121212;--bg2:#181817;--ink:#e8e4da;--ink2:#c9c5bb;--mut:#9d998f;--dim:#5c5a55;--hair:#242423;--hair2:#3a3936;--red:#ff3d2e;--redtx:#ff5d4f;--onred:#121212;--sel:#1f1a19;--sans:\"Archivo\",system-ui,sans-serif;--cap:\"Archivo Narrow\",\"Archivo\",sans-serif;--mono:\"Martian Mono\",ui-monospace,monospace;--dot:\"Doto\",\"Martian Mono\",monospace} .ds-mdl{background:var(--bg);color:var(--ink);border:1px solid var(--hair2);padding:22px 24px;width:min(540px,90vw);box-shadow:0 18px 50px rgba(0,0,0,.45);font:500 13px/1.35 var(--sans)} .ds-mdl h3{margin:0 0 12px;font:600 16px/1.3 var(--sans)} .ds-mdl p{color:var(--ink2);line-height:1.5} .ds-mdl .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px} .ds-mdl button{cursor:pointer;background:none;border:1px solid var(--hair2);border-radius:0;height:32px;padding:0 14px;color:var(--ink);font:inherit} .ds-mdl button:hover{border-color:var(--mut)} .ds-mdl button:focus-visible{outline:2px solid var(--red);outline-offset:2px} .ds-mdl button:active{background:var(--bg2)} .ds-mdl button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calibrated Instrument",
+    "overview": "Sculpt EQ looks like a piece of measuring gear, not a plugin skin. The frequency axis is a ruler. Every band is a numbered tick, and the form of its line tells you its state. The controls are flat, printed objects you can feel: rotary dials with a calibration ring printed around them, sliders with fine tick marks, key switches that print their own state. A flat charcoal ground is divided only by hairlines. Ink is bone. One signal red is kept for whatever can be pressed or is active, so the eye always lands on the part that matters right now.\n\nThe reference scene is an evening tuning session in a dim room with headphones on, so dark is the reference theme. Light is designed to the same standard: it swaps the charcoal for warm paper and the bone for charcoal ink, and keeps the same red. Density is high on purpose, because enthusiasts read graphs, while the next step (\"Auto-EQ to <target>\") stays obvious for beginners.\n\nThe world rejects the category default of glowing colourful nodes on rounded floating panels. That means no gradients, no glass, no rounded cards, no drop shadows on surfaces, and no emoji or typed glyphs standing in for icons.",
+    "keyCharacteristics": [
+      "Flat charcoal (or paper) ground, divided by 1px hairlines, never by boxes or elevation.",
+      "One signal accent, used for the pressable and the active; the user may swap it in Settings, but there is only ever one.",
+      "Three type voices with strict jobs: Archivo for names, tracked Archivo Narrow caps for small labels, Martian Mono for numbers. Doto appears once.",
+      "Square corners everywhere (0px).",
+      "Band state shown by line form: solid when on, dashed when off, doubled red when selected.",
+      "Authored SVG icons only, drawn at a 1.4 stroke with square caps and mitred joins."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "One accent colour exists at a time, and it means \"pressable or active\". If something red is neither, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Curves Rule",
+        "body": "Measurement curves must stay distinguishable at a glance: L and R take two scheme colours at 1.5px, the target is dotted ash at 1.4px (2 on, 4 off), the result is heavy bone at 2.6px, and the EQ is red (2.2px alone, 1.2px under a result line). The curve-thickness setting (0.5 to 3×) scales every one of these. The legend is a vertical list in the bottom-left corner of the plot on a flat backing. A new curve type gets a new line form before it gets a new colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ash Floor Rule",
+        "body": "Text is never set lighter than Ash (Paper Ash on light). Smoke is for marks, not words.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numbers-Only Mono Rule",
+        "body": "Martian Mono is for numbers and data, never for words, headings or buttons. If a string would read the same in a sentence, it is set in Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Display Face Rule",
+        "body": "Doto is spent once, on the live APO status. It is not a heading font.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Ground Rule",
+        "body": "Only the modal casts a shadow. Everything else separates by hairline or by the single raised tone.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep a single accent and spend it only on what can be pressed or is active (Auto-EQ key, lit lamps, the selected band, the EQ curve, focus).",
+      "**Do** use `.key` with its red lamp for anything that is on or off, and `.seg` only for choosing one of several.",
+      "**Do** set every number in Martian Mono and every word in Archivo or Archivo Narrow caps.",
+      "**Do** use two-digit band numbers (01, 02, ...) as the one identifier linking a list row, its graph handle and its ruler tick.",
+      "**Do** show band state by line form: solid for on, dashed for off, doubled red for selected.",
+      "**Do** keep measurement curves distinguishable: L and R in two opposite-hue scheme colours, target dotted, result heavy bone (2.6px), EQ red. Never give a measurement a neutral or red colour.",
+      "**Do** draw icons as authored inline SVG symbols (`#i-*`) at a 1.4 stroke, square caps, mitred joins, 16px by default.",
+      "**Do** separate regions with 1px hairlines and keep every corner square (0px).",
+      "**Do** let the side panel resize between 320px and 620px (default 404px) and collapse fully.",
+      "**Do** design light (paper #efece4, ink #1a1918, red #e0301e) to the same standard as dark."
+    ],
+    "donts": [
+      "**Don't** add a second accent colour, or use red for decoration.",
+      "**Don't** use gradients (the slider's printed tick scale is the only exception), glass or backdrop blur, rounded cards, or shadows on any surface except the modal.",
+      "**Don't** use emoji or typed glyphs as icons.",
+      "**Don't** add decorative catalogue numbering, kickers or eyebrow labels; numbers on screen are identifiers or values.",
+      "**Don't** set words in Martian Mono, or use Doto anywhere except the APO status readout.",
+      "**Don't** use a filled toggle or a `.seg` for an on/off setting.",
+      "**Don't** set readable text lighter than Ash (#9d998f dark, #5c5953 light).",
+      "**Don't** change the graph maths, the DSP, or the Auto-EQ algorithm while restyling; they are outside the design system."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "b8d506f687426b2d916ff35cfc953ef3f5b2a33e6184e8e94aba3bd068155439"
+  }
+}

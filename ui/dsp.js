@@ -20,15 +20,23 @@ const store = {
   async clear() { if (this.data) { this.data = {}; await api.storeClear(); } else localStorage.clear(); }
 };
 const COLORS = ['#f0f0f2', '#c8c8cd', '#a4a4ab', '#8a8a92', '#dcdce0', '#b4b4ba', '#989aa0', '#7c7c84', '#d2d2d6', '#a0a0a6'];
-// measurement curves keep real colours so left/right and several headphones stay easy to tell apart
-const MCOLORS = ['#a98bff', '#5fd0ff', '#ff8fb1', '#8fe3a0', '#ffc27a', '#e6e6ea'];
+// measurement curves: one restrained series so left/right and several headphones stay easy to tell apart
+// (bone, steel blue, sand, sage, mauve, stone); each has a darker partner for the light theme
+// Measurement colour schemes. Rules: no neutrals (bone/white/grey belong to the result line and the target), no reds
+// (red is the EQ curve), the first two colours (left and right) sit on opposite hues at similar brightness, and every
+// colour has a tuned partner for the light theme. Each entry is [dark theme, light theme].
+const CSCHEMES = {
+  steel: { name: 'Steel and amber', hint: 'Default: cool blue left, warm amber right', c: [['#7fa6c2', '#3d6f93'], ['#e0a656', '#9a5f0e'], ['#6cc2ae', '#2b7a68'], ['#a993dc', '#6750a6'], ['#a3c46f', '#567a24'], ['#8fc7e8', '#2f6f99']] },
+  teal: { name: 'Teal and violet', hint: 'Green-blue left, violet right', c: [['#6cc2ae', '#2b7a68'], ['#a993dc', '#6750a6'], ['#e0a656', '#9a5f0e'], ['#7fa6c2', '#3d6f93'], ['#a3c46f', '#567a24'], ['#d8c66a', '#7d6e12']] },
+  green: { name: 'Green and blue', hint: 'Leaf green left, blue right', c: [['#8cc66b', '#3f7a24'], ['#6f9be6', '#2c58a8'], ['#e0a656', '#9a5f0e'], ['#a993dc', '#6750a6'], ['#6cc2ae', '#2b7a68'], ['#d8c66a', '#7d6e12']] },
+  safe: { name: 'Colour-blind safe', hint: 'Okabe-Ito colours, told apart with any colour vision', c: [['#56b4e9', '#1f6fa3'], ['#e69f00', '#9a6500'], ['#3fbf96', '#007a5e'], ['#cc79a7', '#94456f'], ['#f0e442', '#7a7000'], ['#4a8fd4', '#0b5aa2']] }
+};
+const MCOLORS = CSCHEMES.steel.c.map(x => x[0]);
+const MCOLORS_LIGHT = {}; Object.values(CSCHEMES).forEach(sc => sc.c.forEach(([d, l]) => { MCOLORS_LIGHT[d] = l; }));
+const SCHEME_COLORS = new Set(Object.keys(MCOLORS_LIGHT));
+const ic = (name, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const HASGAIN = t => t === 'PK' || t === 'LSC' || t === 'HSC';
 const TYPES = ['PK', 'LSC', 'HSC', 'LP', 'HP', 'BP', 'NO', 'AP'];
-const ICON = {
-  PK: '<svg width="22" height="16" viewBox="0 0 24 16"><path d="M2 14H7C10 14 10 3 12 3S14 14 17 14H22"/></svg>',
-  LSC: '<svg width="22" height="16" viewBox="0 0 24 16"><path d="M2 4H7C11 4 11 13 16 13H22"/></svg>',
-  HSC: '<svg width="22" height="16" viewBox="0 0 24 16"><path d="M2 13H8C13 13 13 4 17 4H22"/></svg>'
-};
 const fmtF = f => f >= 1000 ? (+(f / 1000).toFixed(2)) + ' kHz' : (f < 100 ? Math.round(f * 10) / 10 : Math.round(f)) + ' Hz';
 const parseNum = s => { s = String(s).trim().toLowerCase().replace(/hz|db|%/g, '').trim(); let m = 1; if (s.endsWith('k')) { m = 1000; s = s.slice(0, -1); } const v = parseFloat(s); return isFinite(v) ? v * m : NaN; };
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
@@ -43,22 +51,29 @@ function decorateNums(root) {
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function modal({ title, html = '', buttons = [{ label: 'OK', primary: true, value: true }], input, wide }) {
+let _mid = 0;
+function modal({ title, html = '', buttons = [{ label: 'OK', primary: true, value: true }], input, wide, sticky }) {
   return new Promise(res => {
-    const o = document.createElement('div'); o.className = 'ovl';
-    o.innerHTML = `<div class="mdl${wide ? ' wide' : ''}"><h3></h3><div class="body">${html}</div>${input !== undefined ? '<input type="text">' : ''}<div class="btns"></div></div>`;
+    const o = document.createElement('div'); o.className = 'ovl'; const hid = 'mdlh' + (++_mid), back = document.activeElement;
+    o.innerHTML = `<div class="mdl${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="${hid}"><h3 id="${hid}"></h3><div class="body">${html}</div>${input !== undefined ? '<input type="text">' : ''}<div class="btns"></div></div>`;
     o.querySelector('h3').textContent = title;
     const inp = o.querySelector('.mdl>input');
     if (inp) { inp.value = input; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
-    const done = v => { o.remove(); res(v); };
+    const done = v => { o.remove(); res(v); if (back && back.focus && document.contains(back)) back.focus(); };
+    o.sticky = !!sticky; // sticky dialogs (with work in progress) ignore clicks on the backdrop
     buttons.forEach(b => {
       const el = document.createElement('button'); el.textContent = b.label; if (b.primary) el.className = 'pri';
-      el.onclick = () => done(inp && b.value === true ? inp.value : b.value); o.querySelector('.btns').append(el);
+      // through o.close, so a dialog can ask before closing
+      el.onclick = () => o.close(inp && b.value === true ? inp.value : b.value);
+      o.querySelector('.btns').append(el);
     });
-    o.addEventListener('mousedown', e => { if (e.target === o) done(inp ? null : false); });
+    o.addEventListener('mousedown', e => { if (e.target === o && !o.sticky) done(inp ? null : false); });
     if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value); });
+    // keep Tab inside the dialog
+    o.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...o.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
     $('#modalRoot').append(o);
     o.close = done; o.querySelector('.mdl').closeModal = done;
+    if (!inp) setTimeout(() => { const f = o.querySelector('.btns .pri') || o.querySelector('.btns button'); if (f) f.focus(); }, 30);
   });
 }
 // a small drop-down menu under `anchor`: items are [label, hint, action]
@@ -71,7 +86,7 @@ function popMenu(anchor, items) {
   setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off, true); } }, true));
 }
 // Escape closes the top dialog, like Cancel
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; document.querySelectorAll('.pmenu').forEach(m => m.remove()); const top = $('#modalRoot').lastElementChild; if (top && top.close) { e.preventDefault(); e.stopImmediatePropagation(); top.close(top.querySelector('.mdl>input') ? null : false); } }, true);
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; document.querySelectorAll('.pmenu').forEach(m => m.remove()); const top = $('#modalRoot').lastElementChild; if (top && top.close) { e.preventDefault(); e.stopImmediatePropagation(); if (top.onEscape) top.onEscape(); else top.close(top.querySelector('.mdl>input') ? null : false); } }, true);
 
 /* ================= DSP: the Rust core (crates/dsp), compiled to WebAssembly ================= */
 // dsp_wasm.js (generated by scripts/build-wasm.mjs) defines SCULPT_WASM_B64. The module is small, so it is

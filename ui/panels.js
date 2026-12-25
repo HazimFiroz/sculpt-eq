@@ -5,13 +5,13 @@ let measId = 1 + S.meas.reduce((a, m) => Math.max(a, +m.id || 0), 0);
 S.meas.forEach(m => { if (!m.id) m.id = measId++; });
 function addMeas(name, pts, ch, src) {
   const data = gridFromPts(pts), rough = roughness(data);
-  S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: MCOLORS[S.meas.length % MCOLORS.length], pre: rough < 0.25, off: 0, src: src ? src.base : null, srcName: src ? src.name : null, site: src && src.dir ? { dir: src.dir, sides: src.sides, nSamples: src.nSamples } : null, item: src && src.item ? { file: src.item.file, name: src.item.name, title: src.item.title, variant: src.item.variant } : null });
+  S.meas.push({ id: measId++, name, data, ch: ch || 'both', on: true, res: true, color: (CSCHEMES[S.cscheme] || CSCHEMES.steel).c[S.meas.length % 6][0], pre: rough < 0.25, off: 0, src: src ? src.base : null, srcName: src ? src.name : null, site: src && src.dir ? { dir: src.dir, sides: src.sides, nSamples: src.nSamples } : null, item: src && src.item ? { file: src.item.file, name: src.item.name, title: src.item.title, variant: src.item.variant } : null });
 }
 async function importMeasFile(file) {
   const f = file || await api.openFile('Import measurement (squig.link .txt/.csv export)'); if (!f) return;
   const pts = parseFR(f.text); if (pts.length < 20) return toast('Could not read frequency response data');
   const nm = f.name.replace(/\.(txt|csv)$/i, ''); const ch = / R$/i.test(nm) ? 'R' : / L$/i.test(nm) ? 'L' : 'both';
-  addMeas(nm, pts, ch); toast(`Loaded ${nm}. Click its name on the graph to hide it, or its ✕ to remove it.`); update(true); if (S.tab === 'meas') renderTab();
+  addMeas(nm, pts, ch); toast(`Loaded ${nm}. Click its name on the graph to hide it, or its × to remove it.`); update(true); if (S.tab === 'meas') renderTab();
 }
 async function importTargetFile(file) {
   const f = file || await api.openFile('Import target curve (e.g. a Harman .txt from squig.link)'); if (!f) return;
@@ -32,15 +32,15 @@ function runAutoEQ(opts) {
   if (o.indep && mL && mR && !S.ms) {
     const rl = fitBands(md(mL), tgt, o.preserve ? S.L : [], o.n, o.shelf, [o.lo || 20, o.hi || 20000], st), rr = fitBands(md(mR), tgt, o.preserve ? S.R : [], o.n, o.shelf, [o.lo || 20, o.hi || 20000], st);
     S.L = sortf((o.preserve ? S.L : []).concat(rl.bands)); S.R = sortf((o.preserve ? S.R : []).concat(rr.bands)); if (S.edit === 'linked') S.edit = 'L';
-    info = `L ${rl.before.toFixed(2)}→${rl.after.toFixed(2)} dB, R ${rr.before.toFixed(2)}→${rr.after.toFixed(2)} dB`;
+    info = `average gap L ${rl.before.toFixed(1)} → ${rl.after.toFixed(1)} dB, R ${rr.before.toFixed(1)} → ${rr.after.toFixed(1)} dB`;
   } else {
     const both = vis.filter(m => m.ch === 'both'), pool = both.length ? both : vis;
     const mds = pool.map(md), data = Float64Array.from(GRID, (_, i) => mds.reduce((a, d) => a + d[i], 0) / mds.length);
     const keep = act().slice(), r = fitBands(data, tgt, o.preserve ? keep : [], o.n, o.shelf, [o.lo || 20, o.hi || 20000], st), a = act();
-    a.splice(0, a.length, ...sortf((o.preserve ? keep : []).concat(r.bands))); info = `error ${r.before.toFixed(2)} → ${r.after.toFixed(2)} dB`;
+    a.splice(0, a.length, ...sortf((o.preserve ? keep : []).concat(r.bands))); info = `average gap ${r.before.toFixed(1)} → ${r.after.toFixed(1)} dB${r.after > r.before * 0.8 ? ' (a small improvement: the target may have sharp steps this EQ can\'t follow)' : ''}`;
   }
   S.meas.forEach(m => { m.res = true; }); selectOnly(-1); changed(); S.autoSig = JSON.stringify([S.L, S.R, S.M, S.S]);
-  if (!opts.quiet) toast(`Auto-EQ: ${info}${S.target ? '' : ' (no target loaded: matched to flat)'}`);
+  if (!opts.quiet) toast(`${S.target ? 'Closer to ' + S.target.name : 'Flatter (no target loaded)'}: ${info}. Fine-tune the strength in the Curves tab.`);
 }
 
 /* ================= squig.link browser ================= */
@@ -195,6 +195,7 @@ async function squigOpen() {
     let dir, tdirs;
     try {
       const cfg = await probe(b); if (stale()) return;
+      if (!cfg && !navigator.onLine) throw new Error("you seem to be offline. Check your connection and try again");
       if (!cfg) throw new Error("couldn't find this site's configuration. It may not be a standard squig.link graph tool, or it keeps its data private (Crinacle's hangout.audio does)");
       const modern = /\bconst\s+CONFIG\s*=/.test(cfg); let pbUrl;
       if (modern) { // "modernGraphTool" sites keep their paths in CONFIG.PATH
@@ -275,10 +276,11 @@ window.addEventListener('beforeunload', genStop);
 /* ================= tabs ================= */
 const sl = (id, min, max, step, val) => `<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">`;
 function renderTab() {
-  const pane = $('#tabpane'), bands = $('#bandsView'); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
+  const pane = $('#tabpane'), bands = $('#bandsView'); document.querySelectorAll('#tabs button[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === S.tab); b.setAttribute('aria-selected', b.dataset.t === S.tab); }); if (window.paintTabWave) paintTabWave();
   bands.style.display = S.tab === 'bands' ? '' : 'none'; pane.style.display = S.tab === 'bands' ? 'none' : '';
   if (S.tab === 'bands') return;
-  ({ tone: tabTone, meas: tabMeas, gen: tabGen, chain: tabChain })[S.tab](pane); decorateNums(pane);
+  const switched = pane.dataset.t !== S.tab; pane.dataset.t = S.tab;
+  ({ tone: tabTone, meas: tabMeas, gen: tabGen, chain: tabChain })[S.tab](pane); decorateNums(pane); if (switched) pane.scrollTop = 0;
 }
 function tabTone(p) {
   const ex = !!S.tilt.exact, lim = ex ? 3 : 6;
@@ -325,11 +327,11 @@ function tabMeas(p) {
   const o = S.matchOpt;
   p.innerHTML = `<h4>Curves</h4>
   ${visibleHeadphoneCount() > 1 ? '<p class="note">With several headphones showing, the graph draws one line per headphone: the average of its left and right (the squig.link way). Hide the others to see a single headphone\'s L and R.</p>' : ''}
-  <div class="frow"><button id="mSquig">+ squig.link…</button><button id="mFile">Import file…</button></div><div id="mList"></div>
+  <div class="frow"><button id="mSquig">${ic('plus')}squig.link…</button><button id="mFile">Import file…</button></div><div id="mList"></div>
   <h4>Target</h4>
   <div id="tRow"></div>
   <div class="frow"><label>Target tilt</label><input type="range" id="ttSl" min="-3" max="3" step="0.05" value="${S.ttilt}"><input class="num" id="ttN" value="${S.ttilt.toFixed(2)}" data-unit="dB/oct"></div>
-  <p class="note">This only tilts the target curve (and what Auto-EQ aims for). To tilt the sound itself, use <button class="lnk2" id="goTilt">Tilt EQ on the Tone tab →</button></p>
+  <p class="note">This only tilts the target curve (and what Auto-EQ aims for). To tilt the sound itself, use <button class="lnk2" id="goTilt">Tilt EQ on the Tone tab</button></p>
   ${qfCard()}`;
   const q = s => p.querySelector(s), L = q('#mList'); qfWire(p);
   const offInput = (obj, cb) => { const i = document.createElement('input'); i.className = 'off'; i.title = 'Offset (dB)'; i.value = (+obj.off || 0); i.onfocus = () => i.select(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const v = parseNum(i.value); obj.off = isFinite(v) ? clamp(v, -60, 60) : 0; cb(); }; return i; };
@@ -337,25 +339,25 @@ function tabMeas(p) {
   S.meas.forEach((m, i) => {
     const r = document.createElement('div'); r.className = 'crow';
     r.innerHTML = `<i class="dot" style="background:${tc(m.color)}"></i><span class="nm" title="${esc(m.name)}">${esc(m.name)}</span><span class="ctl"><select><option value="both">L+R</option><option value="L">L</option><option value="R">R</option></select><span class="slot"></span>
-    <button class="ibtn sm ${m.on ? 'on' : ''}" title="Show / hide">👁</button><button class="ibtn sm ${m.res ? 'on' : ''}" title="Show with EQ applied">∿</button><button class="ibtn sm" title="Remove">✕</button></span>${(m.srcName || m.pre || mixedSrc) ? `<em title="${m.pre ? 'This file looks already smoothed. ' : ''}${esc(m.src || '')}">${esc([m.srcName || (mixedSrc ? 'unknown source' : ''), m.pre ? 'smoothed' : ''].filter(Boolean).join(' · '))}</em>` : ''}`;
+    <button class="ibtn sm lamp ${m.on ? 'on' : ''}" title="Show or hide">${ic('eye')}</button><button class="ibtn sm lamp ${m.res ? 'on' : ''}" title="Show with EQ applied">${ic('wave')}</button><button class="ibtn sm" title="Remove">${ic('x')}</button></span>${(m.srcName || m.pre || mixedSrc) ? `<em title="${m.pre ? 'This file looks already smoothed. ' : ''}${esc(m.src || '')}">${esc([m.srcName || (mixedSrc ? 'unknown source' : ''), m.pre ? 'smoothed' : ''].filter(Boolean).join(' · '))}</em>` : ''}`;
     const [sel, b1, b2, b3] = r.querySelectorAll('select,button'); sel.value = m.ch; r.querySelector('.slot').append(offInput(m, () => update(true)));
     sel.onchange = () => { m.ch = sel.value; update(true); }; b1.onclick = () => { m.on = !m.on; update(true); }; b2.onclick = () => { m.res = !m.res; update(true); }; b3.onclick = () => { S.meas.splice(i, 1); update(true); }; L.append(r);
   });
   if (!S.meas.length) L.innerHTML = '<p class="note">No curves yet. Use squig.link… to browse a site, or import an exported .txt.</p>';
   if (S.meas.length) { // the EQ-applied result is a layer too, with its own eye
     const rr = document.createElement('div'); rr.className = 'crow';
-    rr.innerHTML = `<i class="dot" style="background:var(--acc)"></i><span class="nm">Result with EQ (L+R average)</span><span class="ctl"><button class="ibtn sm ${S.showResult ? 'on' : ''}" title="Show / hide the result line (your curves with the EQ applied)">👁</button></span>`;
+    rr.innerHTML = `<i class="dot" style="background:var(--acc)"></i><span class="nm">Result with EQ (L+R average)</span><span class="ctl"><button class="ibtn sm lamp ${S.showResult ? 'on' : ''}" title="Show or hide the result line (your curves with the EQ applied)">${ic('eye')}</button></span>`;
     rr.querySelector('button').onclick = () => { S.showResult = !S.showResult; update(true); }; L.append(rr);
   }
   { // the EQ itself is a layer too: same eye / remove controls as the measurements
     const nf = act().length, split = !S.ms && S.edit !== 'linked', er = document.createElement('div'); er.className = 'crow';
-    er.innerHTML = `<i class="dot" style="background:var(--acc)"></i><span class="nm">EQ curve — ${split ? 'L ' + S.L.length + ' · R ' + S.R.length + ' filters' : nf + ' filter' + (nf === 1 ? '' : 's')}</span><span class="ctl"><button class="ibtn sm ${eqEyeOn() ? 'on' : ''}" title="Show / hide the EQ filter curve">👁</button><button class="ibtn sm" title="Remove all filters (every channel)">✕</button></span>`;
+    er.innerHTML = `<i class="dot" style="background:var(--acc)"></i><span class="nm">EQ curve — ${split ? 'L ' + S.L.length + ' · R ' + S.R.length + ' filters' : nf + ' filter' + (nf === 1 ? '' : 's')}</span><span class="ctl"><button class="ibtn sm lamp ${eqEyeOn() ? 'on' : ''}" title="Show or hide the EQ filter curve">${ic('eye')}</button><button class="ibtn sm" title="Remove all filters (every channel)">${ic('x')}</button></span>`;
     const [eb, xb] = er.querySelectorAll('button'); eb.onclick = () => { const k = anyResOn() ? 'showEQover' : 'showEQ'; S[k] = !S[k]; update(true); }; xb.onclick = clearEQ; L.append(er);
   }
   const T = q('#tRow');
   if (S.target) {
     const r = document.createElement('div'); r.className = 'crow';
-    r.innerHTML = `<i class="dot" style="background:var(--mut)"></i><span class="nm" title="${esc(S.target.name)}">${esc(S.target.name)} Target</span><span class="ctl"><button class="btn ${S.flat ? 'on' : ''}" id="tFlat" title="Flatten the target: show measurements relative to it">Compensate</button><span class="slot"></span><button class="ibtn sm ${S.tgtOn ? 'on' : ''}" title="Show / hide">👁</button><button class="ibtn sm" title="Remove target">✕</button></span>`;
+    r.innerHTML = `<i class="dot" style="background:var(--mut)"></i><span class="nm" title="${esc(S.target.name)}">${esc(S.target.name)} Target</span><span class="ctl"><button class="key ${S.flat ? 'on' : ''}" id="tFlat" title="Flatten the target: show measurements relative to it">Compensate</button><span class="slot"></span><button class="ibtn sm lamp ${S.tgtOn ? 'on' : ''}" title="Show or hide">${ic('eye')}</button><button class="ibtn sm" title="Remove target">${ic('x')}</button></span>`;
     r.querySelector('.slot').append(offInput(S.target, () => update(true)));
     const bs = r.querySelectorAll('button'); bs[0].onclick = () => { S.flat = !S.flat; update(true); }; bs[1].onclick = () => { S.tgtOn = !S.tgtOn; update(true); }; bs[2].onclick = () => { S.target = null; S.flat = false; update(true); renderTab(); }; T.append(r);
   } else T.innerHTML = '<p class="note">No target loaded.</p>';
@@ -381,7 +383,7 @@ function tabGen(p) {
   <select id="gOut"><option value="stereo">Stereo</option><option value="L">Left</option><option value="R">Right</option></select></div>
   <div class="frow"><label>Freq</label>${sl('gFreq', 0, 1000, 1, Math.round(Math.log(G.freq / 20) / Math.log(1000) * 1000))}<input class="num" id="gFreqN" value="${hzNum(G.freq)}" data-unit="Hz" ${hz}></div>
   <div class="frow"><label>Level</label>${sl('gLvl', -70, -6, 1, G.level)}<input class="num" id="gLvlN" value="${G.level}" data-unit="dB"></div>
-  <div class="frow"><button class="pri wide" id="gPlay">${G.playing ? '■ Stop' : '▶ Play'}</button></div>
+  <div class="frow"><button class="pri wide" id="gPlay">${G.playing ? ic('pause') + 'Stop' : ic('play') + 'Play'}</button></div>
   <h4>Fix a resonance</h4>
   <ol class="steps">
     <li><b>1</b><span>Play a tone above and move <em>Freq</em> until you hear the problem.</span></li>
@@ -424,9 +426,9 @@ function tabChain(p) {
   ${c.path ? `<p class="note"><b>${esc(c.name)}</b>${c.info ? '<br>' + esc(c.info) : ''}</p>
   <label class="chk"><input type="checkbox" id="cvOn" ${c.on ? 'checked' : ''}> Convolution on</label>
   <label class="chk"><input type="checkbox" id="cvSwap" ${c.swap ? 'checked' : ''}> Swap left / right</label>` : '<p class="note">Load a mono or stereo WAV impulse response (e.g. a room-correction or headphone filter). Its sample rate must match your playback device in Windows, or Equalizer APO ignores it.</p>'}
-  <p class="note">The response is drawn as a dotted blue line on the graph. The parametric EQ runs alongside it.</p>
+  <p class="note">The impulse response is drawn as a dashed line on the graph. The parametric EQ runs alongside it.</p>
   <h4>Headroom</h4>
-  <p class="note">AHR (checkbox next to TRIM) lowers the preamp by the largest boost across the active filters, tilt, contrast and crossfeed. Turn it off to set the preamp yourself.</p>`;
+  <p class="note"><b>Auto</b>, next to Preamp at the top, lowers the preamp by the largest boost across the active filters, tilt, contrast and crossfeed, so nothing clips. Turn it off to set the preamp yourself.</p>`;
   const q = s => p.querySelector(s);
   q('#cvLoad').onclick = async () => {
     try { const f = await api.loadIR(); if (!f) return; // read and analysed by the Rust backend
@@ -438,14 +440,16 @@ function tabChain(p) {
 
 /* ================= quick fit (guided Auto-EQ with a strength slider) ================= */
 let qfBase = null, qfT = 0;
+window.qfSetBase = () => { qfBase = { L: clone(S.L), R: clone(S.R), M: clone(S.M), S: clone(S.S) }; };
 function qfCard() {
   const o = S.matchOpt, st = o.strength == null ? 100 : o.strength, m = S.meas[0];
   const chips = (S.site && S.site.targets || []).filter(t => !/^[Δ∆]/.test(t.name)).slice(0, 5).map(t => `<button class="chip2 ${S.target && S.target.name === t.name ? 'on' : ''}" data-t="${esc(t.name)}">${esc(t.name)}</button>`).join('');
   return `<div class="qf"><h4>Auto-EQ</h4><ol class="steps">
-   <li class="${m ? 'done' : ''}"><b>${m ? '✓' : 1}</b><span>Your headphone</span>${m ? `<em class="v">${esc(m.name.replace(/\s[LR]$/, ''))}</em>` : '<div class="frow"><button class="pri" id="qfMeas">Browse squig.link…</button><button id="qfFile">Import file…</button></div>'}</li>
-   <li class="${S.target ? 'done' : ''}"><b>${S.target ? '✓' : 2}</b><span>What to aim for</span>${S.target ? `<em class="v">${esc(S.target.name)}</em>` : (chips ? `<div class="frow">${chips}</div>` : '') + '<div class="frow"><button id="qfTgt">Import target…</button></div>'}</li>
+   <li class="${m ? 'done' : ''}"><b>${m ? ic('check') : 1}</b><span>Your headphone</span>${m ? `<em class="v">${esc(m.name.replace(/\s[LR]$/, ''))}</em>` : '<div class="frow"><button class="pri" id="qfMeas">Browse squig.link…</button><button id="qfFile">Import file…</button></div>'}</li>
+   <li class="${S.target ? 'done' : ''}"><b>${S.target ? ic('check') : 2}</b><span>What to aim for</span>${S.target ? `<em class="v">${esc(S.target.name)}</em>` : (chips ? `<div class="frow">${chips}</div>` : '') + '<div class="frow"><button id="qfTgt">Import target…</button></div>'}</li>
    <li><b>3</b><span>How strongly to correct</span><div class="frow"><input type="range" id="qfSl" min="0" max="100" step="5" value="${st}"><input class="num" id="qfN" value="${st}" data-unit="%"></div><button class="pri wide" id="qfApply">Apply EQ</button><p class="note">0% leaves your headphone alone, 100% matches the target as closely as it can. After applying, drag the slider to hear the in-between.</p></li>
   </ol>
+  <p class="note">No measurement of your headphone? <button class="link" id="qfEar">Tune it by ear</button> instead: you only compare loudness.</p>
   <div class="frow"><button id="aExport" title="Save or copy this EQ for another app">Export EQ…</button><button id="aClear" title="Remove every filter on every channel, plus tilt and contrast">Clear EQ</button></div>
   <details class="opts"><summary>Options</summary>
    <div class="frow"><label>Bands</label><input class="num" type="number" id="aN" min="1" max="30" value="${o.n}"></div>
@@ -459,8 +463,8 @@ function qfCard() {
 function qfWire(p) {
   const q = s => p.querySelector(s), bind = (id, fn) => { const e = q(id); if (e) e.onclick = fn; };
   p.querySelectorAll('.chip2').forEach(b => b.onclick = () => pickSiteTarget(b.dataset.t));
-  bind('#qfMeas', squigOpen); bind('#qfFile', importMeasFile); bind('#qfTgt', importTargetFile);
-  bind('#qfApply', () => { qfBase = { L: clone(S.L), R: clone(S.R), M: clone(S.M), S: clone(S.S) }; runAutoEQ(); });
+  bind('#qfMeas', squigOpen); bind('#qfFile', importMeasFile); bind('#qfTgt', importTargetFile); bind('#qfEar', () => earMatchOpen());
+  bind('#qfApply', () => { window.qfSetBase(); runAutoEQ(); });
   const sl = q('#qfSl'), nm = q('#qfN');
   const setSt = (v, live) => { v = clamp(Math.round(v), 0, 100); S.matchOpt.strength = v; sl.value = v; nm.value = v; if (live) qfLive(); };
   sl.oninput = e => setSt(+e.target.value, true); nm.onchange = e => { const v = parseNum(e.target.value); if (isFinite(v)) setSt(v, true); }; nm.onkeydown = e => e.stopPropagation();
@@ -477,6 +481,7 @@ function qfLive() { // re-fit while the slider moves, as long as the EQ is still
 /* ================= blind test (loudness-matched, random X) ================= */
 const binomTail = (k, n) => { let t = 0; for (let i = k; i <= n; i++) { let c = 1; for (let j = 1; j <= i; j++) c = c * (n - i + j) / j; t += c; } return t / Math.pow(2, n); };
 function abxOpen() {
+  if (!(apoSt && apoSt.exists && apoSt.included)) return toast('Connect Equalizer APO first: the blind test switches the EQ you actually hear');
   const o = outBands(S); if (![o.A, o.B].some(b => sumCurve(b).some(v => Math.abs(v) > 0.005))) return toast('Add some EQ first — there is nothing to compare yet');
   const N = 10; S.abx = { cur: 'A', xIsEq: Math.random() < .5, n: N, trial: 1, hits: 0, done: false, clamped: false };
   const html = `<p>Play some music, then switch between <b>A</b> (EQ off) and <b>B</b> (EQ on). Both are matched to the same loudness, so only the tone differs. <b>X</b> is secretly one of them. Decide which, and answer. Keys: <b>A</b>, <b>B</b>, <b>X</b>.</p>
@@ -521,14 +526,14 @@ async function exportDialog() {
 /* ================= settings window ================= */
 async function openSettings() {
   const s = apoSt || {}, light = () => isLight() ? 'light' : 'dark';
-  const swatches = () => Object.keys(ACCENTS).map(k => `<button class="sw ${S.accent === k ? 'on' : ''}" data-a="${k}" title="${ACCENTS[k].name}" style="background:${ACCENTS[k][light()][0]}${k === 'system' ? ';color:' + (lumc(hex2rgb(ACCENTS[k][light()][0])) > 0.55 ? '#000' : '#fff') + ';font-size:13px;line-height:22px' : ''}">${k === 'system' ? '⊞' : ''}</button>`).join('');
+  const swatches = () => Object.keys(ACCENTS).map(k => `<button class="sw ${S.accent === k ? 'on' : ''}" data-a="${k}" title="${ACCENTS[k].name}" style="background:${ACCENTS[k][light()][0]}${k === 'system' ? ';color:' + (lumc(hex2rgb(ACCENTS[k][light()][0])) > 0.55 ? '#000' : '#fff') + '' : ''}">${k === 'system' ? '<i>W</i>' : ''}</button>`).join('');
   const html = `<div class="set">
    <h4>Appearance</h4>
    <div class="srow"><label>Theme</label><div class="seg" id="stTheme"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="system">System</button></div></div>
-   <p class="note" style="margin:-2px 0 6px">System follows your Windows light/dark setting. The ⊞ colour below follows your Windows accent colour (Settings → Personalization → Colors).</p>
+   <p class="note" style="margin:-2px 0 6px">System follows your Windows light/dark setting. The swatch marked W follows your Windows accent colour (Settings → Personalization → Colors).</p>
    <div class="srow"><label>Accent colour</label><div class="sws" id="stSw">${swatches()}</div></div>
    <div class="srow"><label>Interface size</label><select id="stZoom"><option value="0.85">85%</option><option value="1">100%</option><option value="1.15">115%</option><option value="1.3">130%</option><option value="1.5">150%</option></select></div>
-   <div class="srow"><label>Curve thickness</label><input type="range" id="stLine" min="0.6" max="2" step="0.1"></div>
+   <div class="srow"><label>Curve thickness</label><input type="range" id="stLine" min="0.5" max="3" step="0.1"><b id="stLineV" class="num-ro"></b></div>
    <label class="chk"><input type="checkbox" id="stLabels"> Show curve labels on the graph</label>
    <h4>Behaviour</h4>
    <label class="chk"><input type="checkbox" id="stIndep"> Auto-EQ corrects left and right separately (off = one linked EQ)</label>
@@ -538,7 +543,7 @@ async function openSettings() {
    <p class="note">Config folder: <code>${esc(s.dir || '?')}</code><br>Output file: <code>${esc(s.file || '')}</code><br>Sculpt EQ writes its own file and includes it from <code>config.txt</code>, the way Peace does. The EQ keeps running after you close this app.</p>
    <div class="frow"><button id="stDir">Change folder…</button><button id="stDisc">Disconnect</button><button id="stConn">Reconnect</button></div>
    <h4>Shortcuts</h4>
-   <p class="note">Ctrl+Z / Ctrl+Y undo and redo · Delete removes the selected bands · Shift-click or drag a box to select several · Shift while dragging = fine · mouse wheel over a band = Q · Ctrl+wheel on the graph = vertical zoom · hold the headphone button in the band popup to inspect a band.</p>
+   <p class="note">Ctrl+Z and Ctrl+Y undo and redo · Delete removes the selected bands · Shift-click or drag a box to select several · Shift while dragging is fine · mouse wheel over a band changes its width (Q) · Ctrl+wheel zooms the graph vertically · with the graph focused: arrows move the selected band, [ and ] change its width, comma and full stop pick the previous or next band · Inspect in the band editor solos one band.</p>
    <h4>Data</h4>
    <div class="frow"><button id="stReset">Reset all settings and saved data…</button></div>
    <h4>About</h4>
@@ -553,13 +558,14 @@ async function openSettings() {
   q('#stTheme').querySelectorAll('button').forEach(b => b.onclick = () => { S.theme = b.dataset.v; applyTheme(); themeBtns(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); });
   const wireSw = () => q('#stSw').querySelectorAll('.sw').forEach(b => b.onclick = () => { S.accent = b.dataset.a; applyAppearance(); q('#stSw').innerHTML = swatches(); wireSw(); update(false); }); wireSw();
   q('#stZoom').onchange = e => { S.zoom = +e.target.value; applyAppearance(); persist(); };
-  q('#stLine').oninput = e => { S.lineW = +e.target.value; draw(); persist(); };
+  const lineV = () => { q('#stLineV').textContent = (S.lineW || 1).toFixed(1) + '×'; }; lineV();
+  q('#stLine').oninput = e => { S.lineW = +e.target.value; lineV(); draw(); persist(); };
   q('#stLabels').onchange = e => { S.labels = e.target.checked; update(false); };
   q('#stIndep').onchange = e => { S.matchOpt.indep = e.target.checked; persist(); };
   q('#stAhr').onchange = e => { S.ahrExport = e.target.checked; persist(); };
   q('#stTray').onchange = e => { S.closeToTray = e.target.checked; S.trayNoticeShown = true; if (api.setCloseToTray) api.setCloseToTray(S.closeToTray); persist(); };
   q('#stDir').onclick = async () => { apoSt = Object.assign(apoSt || {}, await api.chooseDir()); await refreshApo(); doWrite(); toast('Config folder updated'); };
-  q('#stDisc').onclick = async () => { await api.disconnect(); await refreshApo(); toast('Disconnected'); };
+  q('#stDisc').onclick = async () => { if (!(await modal({ title: 'Disconnect from Equalizer APO?', html: '<p>Your EQ stops applying to all audio straight away. Your bands stay here, and Reconnect turns them back on.</p>', buttons: [{ label: 'Cancel', value: false }, { label: 'Disconnect', primary: true, value: true }] }))) return; await api.disconnect(); await refreshApo(); toast('Disconnected. Your EQ is no longer applied'); };
   q('#stConn').onclick = async () => { const x = await api.connect(); await refreshApo(); doWrite(); toast(x.ok ? 'Connected' : x.error); };
   q('#stUpd').onclick = () => checkForUpdate(true);
   q('#stReset').onclick = async () => {
@@ -569,7 +575,7 @@ async function openSettings() {
 }
 
 /* ================= init ================= */
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; renderTab(); persist(); });
+document.querySelectorAll('#tabs button[data-t]').forEach(b => b.onclick = () => { S.tab = b.dataset.t; renderTab(); persist(); });
 // the impulse response's curve isn't saved: re-analyse the WAV (in Rust) so it is back after a restart
 if (S.conv.path && !S.conv.resp && api.irReload) api.irReload(S.conv.path).then(f => { Object.assign(S.conv, { info: f.info, resp: Float64Array.from(f.resp) }); update(true); }, () => { S.conv.info = 'The WAV file could not be read. Load it again.'; });
 const _update = update;

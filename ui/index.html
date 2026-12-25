@@ -3,118 +3,152 @@
 <head>
 <meta charset="utf-8">
 <title>Sculpt EQ</title>
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<!-- icon set: one 1.4px stroke on a 16px grid -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-power" viewBox="0 0 16 16"><path d="M8 2v6M4.6 4.2a5 5 0 1 0 6.8 0"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 16 16"><path d="M4 7.5h8V13H4zM5.8 7.5V5.6a2.2 2.2 0 0 1 4.4 0v1.9"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 16 16"><path d="M4 7.5h8V13H4zM5.8 7.5V5.6a2.2 2.2 0 0 1 4.3-.7"/></symbol>
+    <symbol id="i-listen" viewBox="0 0 16 16"><path d="M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 16 16"><path d="M5.5 4 3 6.5 5.5 9M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 16 16"><path d="M10.5 4 13 6.5 10.5 9M13 6.5H6.5a3.5 3.5 0 0 0 0 7H9"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 3v10M3 5l2-2 2 2M11 13V3M9 11l2 2 2-2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3.5M8 11.6v.9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5 3.5v9M11 3.5v9"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 16 16"><path d="M1.5 8c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 4 0"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16"><path d="M12.5 10A5.5 5.5 0 0 1 6 3.5a5.5 5.5 0 1 0 6.5 6.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12"/><rect x="9" y="2.5" width="2.6" height="3" fill="var(--bg)"/><rect x="4" y="6.5" width="2.6" height="3" fill="var(--bg)"/><rect x="10" y="10.5" width="2.6" height="3" fill="var(--bg)"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v9M4.5 8 8 11.5 11.5 8M3 13.5h10"/></symbol>
+    <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13.5v-9M4.5 8 8 4.5 11.5 8M3 2.5h10"/></symbol>
+    <symbol id="i-move" viewBox="0 0 16 16"><path d="M2.5 8h10M9.5 5l3 3-3 3"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5"/></symbol>
+    <symbol id="i-caret" viewBox="0 0 16 16"><path d="M4.5 6.5 8 10l3.5-3.5"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M3.5 8.5h9"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><path d="M3.5 3.5h9v9h-9z"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 16 16"><path d="M3.5 5.5h7v7h-7zM5.5 5.5v-2h7v7h-2"/></symbol>
+    <symbol id="i-pk" viewBox="0 0 24 16"><path d="M2 13H7C10 13 10 3 12 3S14 13 17 13H22"/></symbol>
+    <symbol id="i-lsc" viewBox="0 0 24 16"><path d="M2 4H7C11 4 11 12 16 12H22"/></symbol>
+    <symbol id="i-hsc" viewBox="0 0 24 16"><path d="M2 12H8C13 12 13 4 17 4H22"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 16"><path d="M2 8H9C13 8 14 3 16 3S19 13 22 13"/></symbol>
+  </defs>
+</svg>
 <div id="app">
   <header class="top" data-tauri-drag-region>
-    <div class="brand"><svg width="26" height="22" viewBox="0 0 26 22"><path d="M1 12 C6 2 9 2 13 11 C17 20 20 20 25 8" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round"/></svg><span>SCULPT EQ</span></div>
-    <button class="chip" id="apoChip" title="Equalizer APO connection"><i class="led" id="apoLed"></i><span id="apoText">Checking…</span></button>
-    <button class="chip upd" id="updChip" hidden><i>⬇</i><span id="updText"></span></button>
+    <div class="brand" data-tauri-drag-region><svg width="22" height="18" viewBox="0 0 26 22" aria-hidden="true"><path d="M1 12C6 2 9 2 13 11S20 20 25 8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Sculpt EQ</span></div>
+    <button class="chip" id="apoChip" title="Equalizer APO connection"><i class="led" id="apoLed"></i><span id="apoText">Checking</span></button>
+    <button class="chip upd" id="updChip" hidden><svg class="ic"><use href="#i-down"/></svg><span id="updText"></span></button>
     <div class="pill">
-      <select id="presetSel"><option value="">(No Preset)</option></select>
-      <i class="dirty" id="dirty" title="Unsaved changes"></i><i class="pwarn" id="presetWarn" style="display:none">⚠</i>
-      <button id="presetUpdate" class="plain">Update</button>
-      <button id="presetSave" class="plain">Save New</button>
+      <select id="presetSel" aria-label="Preset"><option value="">Unsaved EQ</option></select>
+      <i class="dirty" id="dirty" title="Unsaved changes"></i><i class="pwarn" id="presetWarn" style="display:none" role="img" aria-label="Preset made for a different headphone"><svg class="ic"><use href="#i-warn"/></svg></i>
+      <button id="presetUpdate" class="plain">Save</button>
+      <button id="presetSave" class="plain">Save as…</button>
     </div>
     <div class="pre" title="Output gain applied before the EQ. Drag to set your own; Auto lowers it by the peak boost so the EQ can't clip.">
-      <span class="gl">PREAMP</span><input type="range" id="preSl" min="-30" max="12" step="0.1" value="0"><span class="fld"><input class="num" id="preN"><span class="u">dB</span></span>
-      <button class="btn" id="autoBtn" title="Auto: set the preamp from the EQ's peak boost">Auto</button>
+      <span class="cap">Preamp</span><input type="range" id="preSl" class="cal" min="-30" max="12" step="0.1" value="0" aria-label="Preamp"><span class="fld"><input class="num" id="preN" aria-label="Preamp in dB"><span class="u">dB</span></span>
+      <button class="key" id="autoBtn" title="Auto: set the preamp from the EQ's peak boost">Auto</button>
     </div>
-    <span class="badge" id="inspectBadge">INSPECT</span>
+    <span class="badge" id="inspectBadge">Inspecting</span>
     <span class="grow drag" data-tauri-drag-region></span>
-    <button class="ibtn" id="themeBtn" title="Toggle theme">☾</button>
-    <button class="btn" id="settingsBtn" title="Appearance, behaviour and Equalizer APO settings">⚙ Settings</button>
-    <div class="wctl"><button id="wMin" title="Minimise">&#x2013;</button><button id="wMax" title="Maximise">&#x25A2;</button><button id="wClose" class="x" title="Close">&#x2715;</button></div>
+    <button class="redkey" id="autoEqBtn" title="Fit filters that bring your headphone closer to the target">Auto-EQ</button>
+    <button class="ibtn" id="themeBtn" title="Light or dark"><svg class="ic"><use href="#i-moon"/></svg></button>
+    <button class="plain" id="settingsBtn" title="Appearance, behaviour and Equalizer APO settings"><svg class="ic"><use href="#i-gear"/></svg><span>Settings</span></button>
+    <div class="wctl"><button id="wMin" title="Minimise"><svg class="ic"><use href="#i-min"/></svg></button><button id="wMax" title="Maximise"><svg class="ic"><use href="#i-max"/></svg></button><button id="wClose" class="x" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   </header>
 
   <div class="mid">
     <section class="graph" id="graph">
       <div class="gbar" id="gbar">
-        <button class="btn pri" id="gSquig" title="Browse a squig.link database">+ squig.link</button>
-        <button class="btn" id="gImport" title="Import a measurement, a target curve or EQ filters (or drop files onto the window)">Import ▾</button>
-        <span class="sep"></span>
-        <button class="btn" id="yScale" title="Vertical scale: the total number of dB shown. Click to cycle 20 / 30 / 40 / 50 dB (Ctrl+wheel also works).">Y-axis scale: 40dB</button>
-        <span class="sep"></span>
-        <div class="nzg"><span class="gl">NORMALIZE</span>
-          <div class="nz" id="nzDb" title="Match every headphone to the same loudness in phon (the ISO 226 method squig.link uses). The y axis is centred on this level."><button class="m">dB</button><div class="spin"><input type="text" id="normDb"><span class="ar"><button data-d="1">▲</button><button data-d="-1">▼</button></span></div></div>
-          <div class="nz" id="nzHz" title="Put every headphone at 60 dB at this frequency (squig.link style)"><button class="m">Hz</button><div class="spin"><input type="text" id="normHz"><span class="ar"><button data-d="1">▲</button><button data-d="-1">▼</button></span></div></div></div>
-        <label class="gl">SMOOTH <select id="smoothSel" title="Measurement smoothing"><option value="0">Raw</option><option value="24">1/24 oct</option><option value="12">1/12 oct</option><option value="6">1/6 oct</option><option value="3">1/3 oct</option></select></label>
-        <span class="sep"></span>
-        <label class="gl">ZOOM</label><button class="btn" id="zBass">Bass</button><button class="btn" id="zMids">Mids</button><button class="btn" id="zTreble">Treble</button>
+        <span class="src" id="gSrc"></span>
+        <button class="btn" id="gImport" title="Import a measurement, a target curve or EQ filters (or drop files onto the window)">Import<svg class="ic"><use href="#i-caret"/></svg></button>
+        <button class="btn" id="gSquig" title="Browse a squig.link database"><svg class="ic"><use href="#i-plus"/></svg>squig.link</button>
         <span class="grow"></span>
-        <button class="btn" id="flatBtn" title="Compensate: flatten the target and show measurements relative to it">Compensate</button>
-        <button class="btn" id="lblBtn" title="Show / hide curve labels">Label</button>
-        <button class="btn" id="recolor" title="Shuffle measurement colours">Recolor</button>
-        <button class="btn" id="shot" title="Copy the graph as an image">Screenshot</button>
-        <button class="btn" id="tolBtn" title="Show the site's preference bounds (around the base diffuse-field curve, not the target). Needs a squig.link site that publishes them.">Pref. bounds</button>
+        <div class="nzg"><span class="cap">Normalise</span>
+          <div class="nz" id="nzDb" title="Match every headphone to the same loudness in phon (the ISO 226 method squig.link uses). The y axis is centred on this level."><button class="m">dB</button><div class="spin"><input type="text" id="normDb" aria-label="Normalise loudness in phon"><span class="ar"><button data-d="1" aria-label="Up"><svg class="ic"><use href="#i-caret"/></svg></button><button data-d="-1" aria-label="Down"><svg class="ic"><use href="#i-caret"/></svg></button></span></div></div>
+          <div class="nz" id="nzHz" title="Put every headphone at 60 dB at this frequency (squig.link style)"><button class="m">Hz</button><div class="spin"><input type="text" id="normHz" aria-label="Normalise at frequency"><span class="ar"><button data-d="1" aria-label="Up"><svg class="ic"><use href="#i-caret"/></svg></button><button data-d="-1" aria-label="Down"><svg class="ic"><use href="#i-caret"/></svg></button></span></div></div></div>
+        <span class="cap">Zoom</span><div class="seg" id="zoomSeg"><button id="zAll" class="on">All</button><button id="zBass">Bass</button><button id="zMids">Mids</button><button id="zTreble">Treble</button></div>
+        <button class="btn" id="viewBtn" aria-haspopup="true">View<svg class="ic"><use href="#i-caret"/></svg></button>
+        <div class="menu" id="viewMenu" hidden>
+          <label class="mrow"><span>Smoothing</span><select id="smoothSel"><option value="0">Raw</option><option value="24">1/24 octave</option><option value="12">1/12 octave</option><option value="6">1/6 octave</option><option value="3">1/3 octave</option></select></label>
+          <div class="mrow"><span>Vertical scale</span><button class="btn" id="yScale" title="The total number of dB shown (Ctrl+wheel on the graph also works)">40 dB</button></div>
+          <div class="mrow"><span>Compensate for the target</span><button class="key" id="flatBtn" title="Flatten the target and show measurements relative to it">Off</button></div>
+          <div class="mrow"><span>Curve labels</span><button class="key" id="lblBtn">On</button></div>
+          <div class="mrow"><span>Preference bounds</span><button class="key" id="tolBtn" title="The site's preference bounds around its diffuse-field curve. Needs a squig.link site that publishes them.">Off</button></div>
+          <div class="mrow"><button class="btn" id="recolor" title="Step every measurement to the next colour">Recolour curves</button><button class="btn" id="shot" title="Copy the graph to the clipboard as an image">Copy graph image</button></div>
+        </div>
       </div>
-      <div class="gcv" id="gcv"><canvas id="cv"></canvas><div class="readout" id="readout"></div><div class="popup" id="popup"></div></div>
+      <div class="gcv" id="gcv"><canvas id="cv" tabindex="0" aria-label="EQ graph: arrow keys move the selected band, Shift for fine steps"></canvas><div class="setup" id="setup" hidden></div><div class="readout" id="readout"></div></div>
       <div class="tgtstrip" id="tgtStrip"></div>
     </section>
-    <aside class="bands">
-      <nav class="tabs" id="tabs">
-        <button data-t="bands" class="on">Bands</button><button data-t="tone">Tone</button><button data-t="meas">Curves</button><button data-t="gen">Tone Gen</button><button data-t="chain">Chain</button>
+    <div class="grip" id="panelGrip" title="Drag to resize the panel · double-click to reset" role="separator" aria-orientation="vertical"><i></i><i></i><i></i><button class="peek" id="panelHide" title="Hide the panel" aria-label="Hide the panel"><svg class="ic"><use href="#i-chev-r"/></svg></button></div>
+    <aside class="bands" id="sidePanel">
+      <nav class="tabs" id="tabs" role="tablist">
+        <canvas class="wave" id="tabWave" aria-hidden="true"></canvas>
+        <button data-t="bands" class="on" role="tab">Bands</button><button data-t="tone" role="tab">Tone</button><button data-t="meas" role="tab">Curves</button><button data-t="gen" role="tab">Tests</button><button data-t="chain" role="tab">Chain</button>
       </nav>
       <div id="bandsView" class="view">
+        <div class="editor" id="popup"></div>
         <div class="bhead">
-          <span class="bcount" id="bcount">0 BANDS</span>
+          <span class="cap" id="bcount">0 bands</span>
           <span class="grow"></span>
-          <button class="pillbtn" id="addBand">+ add</button>
-          <button class="ibtn sm" id="sortBands" title="Sort by frequency">⇅</button>
+          <button class="ibtn" id="importCfg" title="Import filters from a text file (Equalizer APO, squig.link, AutoEQ, Peace)" aria-label="Import filters"><svg class="ic"><use href="#i-down"/></svg></button>
+          <button class="ibtn" id="exportCfg" title="Export your EQ for Equalizer APO, Wavelet, JamesDSP and others" aria-label="Export EQ"><svg class="ic"><use href="#i-up"/></svg></button>
+          <button class="btn" id="addBand"><svg class="ic"><use href="#i-plus"/></svg>Add band</button>
+          <button class="ibtn sm" id="sortBands" title="Sort by frequency"><svg class="ic"><use href="#i-sort"/></svg></button>
         </div>
-        <div class="bio">
-          <button id="importCfg" title="Load filters from a text file (Equalizer APO, squig.link, AutoEQ, Peace)">⭳ Import filters…</button>
-          <button id="exportCfg" title="Save or copy your EQ for Equalizer APO, Wavelet, JamesDSP and others">⭱ Export EQ…</button>
-        </div>
-        <div class="blist" id="blist"></div>
+        <div class="blist" id="blist" role="listbox" aria-label="Bands"></div>
       </div>
       <div id="tabpane" class="view tabpane" style="display:none"></div>
     </aside>
+    <button class="show peek" id="panelShow" title="Show the panel" aria-label="Show the panel" hidden><svg class="ic"><use href="#i-chev-l"/></svg></button>
   </div>
 
   <footer class="dock">
-    <div class="grp"><label>EDIT</label>
-      <div class="row">
-        <div class="seg" id="chSeg"></div>
-        <button class="btn" id="msBtn" title="Mid/Side EQ">M/S</button>
-      </div>
-      <div class="row">
-        <button class="ibtn sm" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
-        <button class="ibtn sm" id="redoBtn" title="Redo (Ctrl+Y)">↷</button>
-        <button class="ibtn sm" id="clearBtn" title="Delete all bands">🗑</button>
-        <button class="ibtn sm" id="lockBtn" title="Lock editing">🔓</button>
-      </div>
+    <div class="grp"><span class="cap">Edit</span>
+      <div class="seg" id="chSeg"></div>
+      <button class="key" id="msBtn" title="Mid/Side EQ: filters apply to the mid and side signals">Mid/Side</button>
+      <button class="ibtn sm" id="undoBtn" title="Undo (Ctrl+Z)"><svg class="ic"><use href="#i-undo"/></svg></button>
+      <button class="ibtn sm" id="redoBtn" title="Redo (Ctrl+Y)"><svg class="ic"><use href="#i-redo"/></svg></button>
+      <button class="ibtn sm" id="clearBtn" title="Delete all bands (Ctrl+Z undoes it)"><svg class="ic"><use href="#i-trash"/></svg></button>
+      <button class="ibtn sm lamp" id="lockBtn" title="Lock editing"><svg class="ic"><use href="#i-unlock"/></svg></button>
     </div>
-    <div class="grp wide"><label>COMPARE</label>
-      <div class="row">
-        <div class="seg" id="abSeg"><button data-s="A" class="on">A</button><button data-s="B">B</button></div>
-        <select id="cmpFlat"><option value="slot">B = my preset</option><option value="flat">B = Flat (Reference)</option></select>
-        <button class="btn" id="abCopy" title="Copy current slot into the other one">Copy →</button>
-        <button class="btn" id="abxBtn" title="Blind test: can you actually hear your EQ? Loudness-matched, with a hidden random X.">Blind test…</button>
+    <div class="grp wide"><span class="cap">Compare</span>
+      <div class="seg" id="abSeg"><button data-s="A" class="on">A</button><button data-s="B">B</button></div>
+      <select id="cmpFlat" aria-label="What B is"><option value="slot">B: second EQ</option><option value="flat">B: EQ off</option></select>
+      <button class="btn" id="abCopy" title="Copy the current slot into the other one">Copy to B</button>
+      <button class="key" id="cmpMatch" title="Match the loudness of B to A, so the louder one doesn't win by default">Match level</button>
+      <span class="num-ro" id="cmpGain">—</span>
+      <button class="ibtn sm" id="matchMore" title="How loudness is matched" aria-haspopup="true"><svg class="ic"><use href="#i-caret"/></svg></button>
+      <div class="menu up" id="matchMenu" hidden>
+        <label class="mrow"><span>Weighting</span><select id="cmpWeight"><option value="K">K-weighted</option><option value="A">A-weighted</option><option value="none">Unweighted</option></select></label>
+        <label class="mrow" title="The spectrum assumed for your music when matching loudness. IEC 60268-1 is the standard programme-simulation noise (shaped like typical music); pink noise has equal energy in every octave."><span>Music spectrum</span><select id="cmpProg"><option value="iec">IEC 60268-1 music</option><option value="pink">Pink noise</option></select></label>
+        <label class="mrow"><span>Extra offset</span><span class="fld"><input type="number" id="cmpOff" step="0.1" value="0"><span class="u">dB</span></span></label>
       </div>
-      <div class="row">
-        <button class="btn" id="cmpMatch" title="Match loudness of B to A">MATCH</button>
-        <select id="cmpWeight" title="Loudness weighting"><option value="K">K-weighted</option><option value="A">A-weighted</option><option value="none">Unweighted</option></select>
-        <select id="cmpProg" title="The spectrum assumed for your music when matching loudness. IEC 60268-1 is the standard programme-simulation noise (shaped like typical music); pink noise has equal energy in every octave."><option value="iec">IEC 60268-1 music</option><option value="pink">Pink noise</option></select>
-        <span class="mono" id="cmpGain">—</span>
-        <label class="inl">offset <input type="number" id="cmpOff" step="0.1" value="0"> dB</label>
-      </div>
+      <button class="btn" id="abxBtn" title="Blind test: can you actually hear your EQ? Loudness-matched, with a hidden random X.">Blind test</button>
     </div>
-    <div class="grp levels"><label>LEVELS</label>
-      <div class="row">
-        <span class="vl">VOLUME</span><input type="range" id="vol" min="-30" max="0" step="0.5" value="0"><span class="vv" id="volV">0.0 dB</span>
-      </div>
+    <div class="grp levels"><span class="cap">Vol</span>
+      <input type="range" id="vol" class="cal" min="-30" max="0" step="0.5" value="0" aria-label="Volume"><span class="num-ro" id="volV">0.0 dB</span>
     </div>
     <div class="grp end">
-      <button class="big" id="muteBtn">MUTE</button>
-      <button class="big" id="bypassBtn">BYPASS</button>
+      <button class="key big mute" id="muteBtn">Mute</button>
+      <button class="key big" id="bypassBtn">Bypass</button>
     </div>
   </footer>
   <div class="statusbar"><span id="stLeft">…</span><span class="grow"></span><span id="stRight"></span></div>
 </div>
 <div id="modalRoot"></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="dsp_wasm.js"></script>
 <script src="bridge.js"></script>
 <script src="dsp.js"></script>

@@ -37,6 +37,6 @@
   b('wMin').onclick = () => win.minimize();
   b('wMax').onclick = () => win.toggleMaximize();
   b('wClose').onclick = () => (window.closeWindow ? window.closeWindow() : win.close());
-  const maxIcon = async () => { b('wMax').textContent = (await win.isMaximized()) ? '❐' : '▢'; };
+  const maxIcon = async () => { const m = await win.isMaximized(); b('wMax').innerHTML = `<svg class="ic"><use href="#i-${m ? 'restore' : 'max'}"/></svg>`; b('wMax').title = m ? 'Restore' : 'Maximise'; };
   win.onResized(maxIcon); maxIcon();
 })();
