@@ -6,17 +6,17 @@ It is written in Rust: the interface ([Leptos](https://leptos.dev)), the filter 
 
 It does not process audio itself. It writes a config file (`sculpt-eq.txt`) into Equalizer APO's `config` folder and includes it from `config.txt`, the same way Peace does. Equalizer APO applies the EQ system-wide, and it keeps running after you close this app.
 
-![Sculpt EQ in the dark theme: a 7Hz Zero 2 measurement, a 5128 target, the Auto-EQ result and seven filters](docs/screenshots/eq-dark.png)
+![Sculpt EQ in the dark theme: a 7Hz Zero 2 measurement, a target with a 10 dB tilt, the Auto-EQ result and eight filters](docs/screenshots/eq-dark.png)
 
 <table><tr>
 <td><img src="docs/screenshots/eq-light.png" alt="The same EQ in the light theme"></td>
-<td><img src="docs/screenshots/curves-tab.png" alt="The Curves tab: measurements, target and Auto-EQ"></td>
+<td><img src="docs/screenshots/curves-tab.png" alt="The Curves tab, with the 7Hz Zero 2 matched to another headphone, the CrinEar Daybreak"></td>
 </tr><tr>
 <td align="center">Light theme</td>
-<td align="center">Curves tab</td>
+<td align="center">Matching another headphone</td>
 </tr></table>
 
-<sub>Measurement and target from <a href="https://squig.link">squig.link</a>.</sub>
+<sub>Measurements and target from <a href="https://gadgetrytech.squig.link/">GadgetryTech's squig.link</a>.</sub>
 
 ## Install
 
